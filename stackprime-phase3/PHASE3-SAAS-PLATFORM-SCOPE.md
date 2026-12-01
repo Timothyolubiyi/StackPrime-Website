@@ -23,6 +23,9 @@ Status: build authorised. Step 1 (identity layer) onward is scaffolded in `sp-sa
 | 11 | **Hosting decision: one dedicated 1 GB droplet (~$6)** running Postgres, Redis, API and Nginx in containers, with swap and memory caps (§5). Managed Postgres and the Redis droplet are removed. | Budget decision; upgrade path to 2 GB is one variable. |
 | 12 | **Support sender and hand-off address is `support@stackprimeconsulting.com.ng`** (§4.10). Hand-off to a human is by email. | Confirmed. |
 | 13 | **Payment provider changed from Stripe to Paystack** (§4.6). Plans carry one price per currency; the entitlement logic does not depend on the provider. | Stripe does not support Nigeria-registered businesses. |
+| 14 | **Platform web app added** (step 7): React + Vite, served by nginx with a strict content-security policy and no third-party scripts or fonts. Includes staff screens for pricing, invoice requests and manual access. | Customers need a front end to buy and manage access. |
+| 15 | **Installers are stored on the droplet by default** (§4.5): nginx serves them only after the API checks the plan and issues a five-minute signed link. A private Spaces bucket remains a one-setting switch. Devices belong to an organisation, and API keys are read-only. | No Spaces subscription yet; keeps the same security properties. |
+| 16 | **Agents keep their credential in an administrator-only file**, not the per-user OS keychain (§4.9). A system service runs as SYSTEM or root, where a user keychain is not available. Removing the device in the web app invalidates the credential at once. One codebase builds both agents. | Practical for services; same revocation guarantee. |
 
 ---
 

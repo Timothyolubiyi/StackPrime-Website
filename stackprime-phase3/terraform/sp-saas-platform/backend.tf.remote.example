@@ -1,0 +1,25 @@
+# OPTIONAL remote state. By default this folder uses LOCAL state (terraform.tfstate on your machine),
+# which needs no bucket. To move state into Spaces later: create the bucket, rename this file to
+# backend.tf, set the endpoint region and bucket name, and run `terraform init -migrate-state`.
+# The manual GitHub workflow sp-saas-terraform.yml only works once remote state is in place.
+#
+# Remote state in the EXISTING Phase 1 state bucket, under its own key (separate state from the marketing site).
+# Backend blocks cannot use variables: set the endpoint to the same Spaces region as the Phase 1 backend.
+# Credentials come from AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (the DO Spaces key pair).
+terraform {
+  backend "s3" {
+    bucket = "stackprime-terraform-state"
+    key    = "sp-saas-platform/terraform.tfstate"
+    region = "us-east-1" # placeholder required by the S3 backend; not used by Spaces
+
+    endpoints = {
+      s3 = "https://lon1.digitaloceanspaces.com" # TODO: match the region of the Phase 1 backend
+    }
+
+    skip_credentials_validation = true
+    skip_requesting_account_id  = true
+    skip_metadata_api_check     = true
+    skip_region_validation      = true
+    skip_s3_checksum            = true
+  }
+}

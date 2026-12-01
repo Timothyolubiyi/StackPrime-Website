@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Builds the API image on this PC, copies it to the droplet, and rolls it out
   (migrations, restart, health check, automatic rollback if the API does not start).
@@ -9,7 +9,8 @@
 param(
   [Parameter(Mandatory = $true)][string]$Server,
   [string]$Key = "$HOME\.ssh\sp_saas_deploy",
-  [string]$Tag = ("manual-" + (Get-Date -Format "yyyyMMdd-HHmm"))
+  [string]$Tag = ("manual-" + (Get-Date -Format "yyyyMMdd-HHmm")),
+  [string]$RegistryNamespace = "stackprime-registry"
 )
 $ErrorActionPreference = 'Stop'
 
@@ -20,7 +21,7 @@ function Run([string]$What, [scriptblock]$Block) {
 }
 
 $api    = (Resolve-Path (Join-Path $PSScriptRoot '..\api')).Path
-$image  = "registry.digitalocean.com/local/sp-saas-api:$Tag"   # "local" must match DO_REGISTRY_NAMESPACE in the server's .env
+$image  = "registry.digitalocean.com/$RegistryNamespace/sp-saas-api:$Tag"   # "local" must match DO_REGISTRY_NAMESPACE in the server's .env
 $tar    = Join-Path $env:TEMP "sp-saas-api-$Tag.tar"
 $target = "deploy@$Server"
 $opts   = @('-i', $Key, '-o', 'StrictHostKeyChecking=accept-new')
@@ -37,3 +38,4 @@ Run "Roll out on the server"            { $script | ssh @opts $target 'bash -s' 
 
 Remove-Item $tar -ErrorAction SilentlyContinue
 Write-Host "Done. Deployed $Tag to $Server" -ForegroundColor Green
+

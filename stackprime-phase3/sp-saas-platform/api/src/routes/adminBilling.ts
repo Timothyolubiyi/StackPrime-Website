@@ -22,6 +22,32 @@ const priceView = (plan: { billingModel: string }, p: { currency: string; amount
 });
 
 export default async function adminBillingRoutes(app: FastifyInstance) {
+  // ── everything the admin pricing screen needs: ids the public catalog deliberately hides ──
+  app.get('/products', staff(60), async () => {
+    const products = await prisma.product.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: { plans: { orderBy: { code: 'asc' }, include: { prices: { orderBy: { currency: 'asc' } } } } },
+    });
+    return {
+      products: products.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        isActive: p.isActive,
+        plans: p.plans.map((pl) => ({
+          id: pl.id,
+          code: pl.code,
+          name: pl.name,
+          billingModel: pl.billingModel,
+          interval: pl.interval,
+          endpointLimit: pl.endpointLimit,
+          isActive: pl.isActive,
+          prices: pl.prices.map((pr) => ({ currency: pr.currency, amountMinor: pr.amountMinor, isActive: pr.isActive, hasProviderPlan: pr.providerPlanCode !== null })),
+        })),
+      })),
+    };
+  });
+
   // ── prices (one per plan per currency) ──
   app.put<{ Params: { id: string; currency: string } }>('/plans/:id/prices/:currency', staff(30), async (req) => {
     const cur = currency.parse(req.params.currency);

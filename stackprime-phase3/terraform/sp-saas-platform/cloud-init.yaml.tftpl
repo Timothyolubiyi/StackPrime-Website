@@ -1,0 +1,42 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - fail2ban
+  - unattended-upgrades
+  - cron
+
+users:
+  - name: deploy
+    groups: [docker]
+    shell: /bin/bash
+    sudo: false
+    ssh_authorized_keys:
+      - ${deploy_public_key}
+
+write_files:
+  - path: /etc/sysctl.d/99-sp-saas.conf
+    content: |
+      # Swap is an overflow safety net, not working memory.
+      vm.swappiness=10
+      vm.vfs_cache_pressure=50
+      # Redis background saves / AOF rewrite need this on small hosts.
+      vm.overcommit_memory=1
+
+runcmd:
+  # --- swap ---
+  - [ sh, -c, "[ -f /swapfile ] || (fallocate -l ${swap_size} /swapfile && chmod 600 /swapfile && mkswap /swapfile)" ]
+  - [ sh, -c, "swapon --show | grep -q /swapfile || swapon /swapfile" ]
+  - [ sh, -c, "grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab" ]
+  - [ sysctl, --system ]
+  # --- docker ---
+  - [ sh, -c, "curl -fsSL https://get.docker.com | sh" ]
+  - [ usermod, -aG, docker, deploy ]
+  # --- app directory ---
+  - [ mkdir, -p, /opt/sp-saas ]
+  - [ chown, "deploy:deploy", /opt/sp-saas ]
+  # --- hardening ---
+  - [ systemctl, enable, --now, fail2ban ]
+  - [ sh, -c, "sed -i 's/^#\\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config && sed -i 's/^#\\?PermitRootLogin.*/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config && systemctl reload ssh" ]

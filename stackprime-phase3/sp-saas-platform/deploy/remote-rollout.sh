@@ -10,6 +10,10 @@ cd /opt/sp-saas/deploy
 for f in ./*.sh nginx/app.conf docker-compose.yml; do sed -i 's/\r$//' "$f"; done
 chmod +x ./*.sh
 
+# Installers live here and are mounted read-only into nginx. Create it as this user first, or Docker would
+# create it owned by root and uploads would fail.
+mkdir -p /opt/sp-saas/artifacts
+
 NS="$(grep '^DO_REGISTRY_NAMESPACE=' .env | cut -d= -f2)"
 PREVIOUS="$(grep '^API_TAG=' .env | cut -d= -f2 || true)"
 echo "previous tag: ${PREVIOUS:-none}   new tag: ${TAG}"

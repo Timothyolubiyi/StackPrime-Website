@@ -26,7 +26,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: stackprime-phase3/sp-saas-platform/sp-saas-platform/api
+        working-directory: stackprime-phase3/sp-saas-platform/api
 
     services:
       postgres:
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: stackprime-phase3/sp-saas-platform/sp-saas-platform/api/package-lock.json
+          cache-dependency-path: stackprime-phase3/sp-saas-platform/api/package-lock.json
 
       - name: Install API dependencies
         run: npm ci
@@ -143,7 +143,7 @@ jobs:
       - name: Build API image
         uses: docker/build-push-action@v6
         with:
-          context: stackprime-phase3/sp-saas-platform/sp-saas-platform/api
+          context: stackprime-phase3/sp-saas-platform/api
           push: false
           tags: sp-saas-api:ci
           cache-from: type=gha

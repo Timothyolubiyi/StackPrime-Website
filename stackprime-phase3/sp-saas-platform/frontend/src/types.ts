@@ -7,6 +7,7 @@ export interface Me {
   emailVerified: boolean;
   mfaEnabled: boolean;
   isStaff: boolean;
+  isPlatformOwner: boolean;
   roles: Role[];
   org: { id: string; name: string; mfaRequired: boolean } | null;
   mfaEnrolmentRequired: boolean;

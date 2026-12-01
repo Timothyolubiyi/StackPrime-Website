@@ -1,10 +1,6 @@
 name: SP SaaS - Deploy (production)
 
 on:
-  workflow_run:
-    workflows: ['SP SaaS - CI']
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +12,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
 
@@ -28,7 +24,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Validate deployment configuration
         run: |

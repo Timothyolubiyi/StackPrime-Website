@@ -73,3 +73,50 @@ export async function addMember(app: FastifyInstance, owner: TestUser, user: Tes
   });
   expect(accept.statusCode).toBe(200);
 }
+
+const rand = () => Math.random().toString(36).slice(2, 10);
+
+/** An owner with a new organisation. */
+export async function createOrg(app: FastifyInstance, name = 'Test Org Ltd'): Promise<{ owner: TestUser; orgId: string }> {
+  const owner = await createUser(app);
+  const created = await app.inject({ method: 'POST', url: '/v1/orgs', headers: owner.headers, payload: { name } });
+  expect(created.statusCode).toBe(201);
+  return { owner, orgId: created.json().id as string };
+}
+
+/**
+ * A product with one plan and published releases. Each release has a Windows and a Debian (arm64) file.
+ * `limit` is the plan's device limit (null = unlimited). Extra drafts can be added by the test.
+ */
+export async function seedRelease(opts: { limit?: number | null; versions?: { version: string; minSupported?: boolean }[] } = {}) {
+  const limit = opts.limit === undefined ? 5 : opts.limit;
+  const slug = `r-${rand()}`;
+  const product = await prisma.product.create({
+    data: { slug, name: 'Release Test', description: 'd', plans: { create: [{ code: 'pro', name: 'Pro', billingModel: 'SUBSCRIPTION', interval: 'MONTH', endpointLimit: limit }] } },
+  });
+  const plan = await prisma.plan.findFirstOrThrow({ where: { productId: product.id } });
+  const releases: Record<string, { id: string; windows: { id: string; storageKey: string; filename: string }; deb: { id: string } }> = {};
+  for (const [i, v] of (opts.versions ?? [{ version: '1.0.0' }]).entries()) {
+    const version = await prisma.version.create({
+      data: { productId: product.id, version: v.version, minSupported: v.minSupported ?? false, publishedAt: new Date(Date.now() - (10 - i) * 1000), changelog: `Release ${v.version}` },
+    });
+    const windows = await prisma.artifact.create({
+      data: { versionId: version.id, platform: 'WINDOWS', arch: 'X64', filename: `agent-${v.version}.msi`, storageKey: `${slug}/${v.version}/agent-${v.version}.msi`, sha256: 'a'.repeat(64), sizeBytes: BigInt(1000) },
+    });
+    const deb = await prisma.artifact.create({
+      data: { versionId: version.id, platform: 'LINUX_DEB', arch: 'ARM64', filename: `agent-${v.version}-arm64.deb`, storageKey: `${slug}/${v.version}/agent-${v.version}-arm64.deb`, sha256: 'b'.repeat(64), sizeBytes: BigInt(2000) },
+    });
+    releases[v.version] = { id: version.id, windows, deb };
+  }
+  return { slug, product, plan, releases };
+}
+
+/** Gives an organisation (or a person) an active entitlement without going through payment. */
+export async function grant(target: { orgId?: string; userId?: string }, productId: string, planId: string, extra: { expiresAt?: Date | null; endpointLimit?: number | null } = {}) {
+  return prisma.entitlement.create({
+    data: { orgId: target.orgId, userId: target.userId, productId, planId, status: 'ACTIVE', source: 'MANUAL', expiresAt: extra.expiresAt ?? null, endpointLimit: extra.endpointLimit ?? null },
+  });
+}
+
+export const call = (app: FastifyInstance, user: TestUser | null, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: object, headers: Record<string, string> = {}) =>
+  app.inject({ method, url, payload, headers: { ...(user ? user.headers : {}), ...headers } });

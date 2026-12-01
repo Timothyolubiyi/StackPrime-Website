@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ───────────── Enums ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Enums Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 enum Role {
   ORG_OWNER
@@ -83,13 +83,61 @@ enum DeviceStatus {
   ACTIVE
   REVOKED
 }
+enum AssessmentStatus {
+  DRAFT
+  AUTHORIZED
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AssessmentJobStatus {
+  QUEUED
+  CLAIMED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AssessmentFindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum AssessmentValidationState {
+  CONFIRMED
+  STRONGLY_INDICATED
+  UNVERIFIED
+  FALSE_POSITIVE
+}
+
+enum AssessmentFindingStatus {
+  OPEN
+  IN_PROGRESS
+  REMEDIATED
+  ACCEPTED_RISK
+  FALSE_POSITIVE
+}
 
 enum EmailTokenType {
   VERIFY_EMAIL
   RESET_PASSWORD
 }
 
-// ───────────── Identity ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Identity Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+
+enum StaffRole {
+  SUPER_ADMIN
+  PRODUCT_ADMIN
+  BILLING_ADMIN
+  SUPPORT_AGENT
+}
 
 model User {
   id              String    @id @default(cuid())
@@ -100,12 +148,18 @@ model User {
   mfaSecretEnc    String? // AES-256-GCM encrypted TOTP secret
   mfaEnabled      Boolean   @default(false)
   isStaff         Boolean   @default(false) // StackPrime internal admin
+  isPlatformOwner  Boolean     @default(false)
+  staffRoles       StaffRole[] @default([])
+  staffSuspendedAt DateTime?
   roles           Role[]    @default([])
   orgId           String?
   org             Org?      @relation(fields: [orgId], references: [id])
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  createdAssessments  Assessment[]       @relation("AssessmentCreator")
+  authorizedAssessments Assessment[]     @relation("AssessmentAuthorizer")
+  assessmentReports   AssessmentReport[] @relation("AssessmentReportCreator")
   sessions     Session[]
   emailTokens  EmailToken[]
   entitlements Entitlement[]
@@ -157,7 +211,7 @@ model Session {
   @@index([userId])
 }
 
-// ───────────── Organisations ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Organisations Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 model Org {
   id               String   @id @default(cuid())
@@ -173,6 +227,11 @@ model Org {
   apiKeys        ApiKey[]
   devices        Device[]
   enrolTokens    EnrolmentToken[]
+  assessments    Assessment[]
+  assessmentJobs AssessmentJob[]
+  assessmentAssets AssessmentAsset[]
+  assessmentFindings AssessmentFinding[]
+  assessmentReports AssessmentReport[]
 }
 
 model Invite {
@@ -191,7 +250,7 @@ model Invite {
   @@index([email])
 }
 
-// ───────────── Catalog ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Catalog Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 model Product {
   id          String   @id @default(cuid())
@@ -199,7 +258,7 @@ model Product {
   name        String
   tagline     String?
   description String
-  launchUrl   String? // free-tool URL (see scope §5.5 on tools. vs vas./speedtest.)
+  launchUrl   String? // free-tool URL (see scope Ã‚Â§5.5 on tools. vs vas./speedtest.)
   features    String[] @default([]) // bullet points shown on the product card
   isActive    Boolean  @default(true)
   sortOrder   Int      @default(0)
@@ -213,7 +272,7 @@ model Product {
   purchaseOrders PurchaseOrder[]
 }
 
-// A plan has one price per currency (see PlanPrice). Prices are not defined yet: scope §10.5.
+// A plan has one price per currency (see PlanPrice). Prices are not defined yet: scope Ã‚Â§10.5.
 model Plan {
   id            String          @id @default(cuid())
   productId     String
@@ -265,7 +324,7 @@ model Artifact {
   @@unique([versionId, platform, arch])
 }
 
-// ───────────── Entitlements & billing ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Entitlements & billing Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 model Entitlement {
   id                   String            @id @default(cuid())
@@ -280,6 +339,7 @@ model Entitlement {
   status               EntitlementStatus @default(PENDING)
   source               EntitlementSource
   endpointLimit        Int? // overrides plan.endpointLimit when set (PO / manual deals)
+  isInternalComplimentary Boolean @default(false)
   startsAt             DateTime          @default(now())
   expiresAt            DateTime?
   provider             PaymentProvider?
@@ -382,7 +442,7 @@ model Download {
   @@index([orgId])
 }
 
-// ───────────── API keys, devices ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ API keys, devices Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 model ApiKey {
   id          String    @id @default(cuid())
@@ -429,11 +489,134 @@ model Device {
   createdAt    DateTime     @default(now())
   revokedAt    DateTime?
 
+  assessmentJobs AssessmentJob[]
   @@index([orgId, productId, status])
 }
 
-// ───────────── Audit (append-only) ─────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Audit (append-only) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
+model Assessment {
+  id             String           @id @default(cuid())
+  orgId          String
+  org            Org              @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdById    String
+  createdBy      User             @relation("AssessmentCreator", fields: [createdById], references: [id])
+  authorizedById String?
+  authorizedBy   User?            @relation("AssessmentAuthorizer", fields: [authorizedById], references: [id])
+  title          String
+  description    String?
+  status         AssessmentStatus @default(DRAFT)
+  scope          Json
+  profile        String           @default("SAFE_DISCOVERY")
+  authorizationReference String?
+  authorizedAt   DateTime?
+  scheduledAt    DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  jobs    AssessmentJob[]
+  assets  AssessmentAsset[]
+  findings AssessmentFinding[]
+  reports AssessmentReport[]
+
+  @@index([orgId, status, createdAt])
+  @@index([createdById])
+}
+
+model AssessmentJob {
+  id          String              @id @default(cuid())
+  orgId       String
+  org         Org                 @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId String
+  assessment  Assessment          @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  deviceId    String?
+  device      Device?             @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  status      AssessmentJobStatus @default(QUEUED)
+  profile     String
+  scope       Json
+  claimedAt   DateTime?
+  leaseExpiresAt DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  attempts    Int                 @default(0)
+  error       String?
+  resultSubmittedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([orgId, status, createdAt])
+  @@index([deviceId, status])
+  @@index([assessmentId, status])
+}
+
+model AssessmentAsset {
+  id           String     @id @default(cuid())
+  orgId        String
+  org          Org        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  kind         String
+  identifier   String
+  hostname     String?
+  ipAddress    String?
+  firstSeenAt  DateTime   @default(now())
+  lastSeenAt   DateTime   @default(now())
+  metadata     Json?
+
+  findings AssessmentFinding[]
+
+  @@unique([assessmentId, kind, identifier])
+  @@index([orgId, identifier])
+  @@index([assessmentId, kind])
+}
+
+model AssessmentFinding {
+  id             String                     @id @default(cuid())
+  orgId          String
+  org            Org                        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId   String
+  assessment     Assessment                 @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  assetId        String?
+  asset          AssessmentAsset?           @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  title          String
+  description    String
+  severity       AssessmentFindingSeverity
+  validation     AssessmentValidationState  @default(UNVERIFIED)
+  status         AssessmentFindingStatus    @default(OPEN)
+  cvssScore      Float?
+  cve            String?
+  evidence       Json?
+  remediation    String?
+  priorityScore  Float?
+  assignedTo     String?
+  dueAt          DateTime?
+  retestedAt     DateTime?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@index([orgId, severity, status])
+  @@index([assessmentId, severity])
+  @@index([assetId])
+}
+
+model AssessmentReport {
+  id          String     @id @default(cuid())
+  orgId       String
+  org         Org        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId String
+  assessment  Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?      @relation("AssessmentReportCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  filename    String
+  storageKey  String     @unique
+  contentType String     @default("application/pdf")
+  sizeBytes   Int?
+  createdAt   DateTime   @default(now())
+
+  @@index([orgId, assessmentId, createdAt])
+}
 model AuditLog {
   id         BigInt   @id @default(autoincrement())
   at         DateTime @default(now())
@@ -448,3 +631,6 @@ model AuditLog {
   @@index([orgId, at])
   @@index([actorId])
 }
+
+
+

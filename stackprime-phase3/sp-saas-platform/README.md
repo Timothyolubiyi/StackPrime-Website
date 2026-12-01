@@ -7,7 +7,9 @@ The full scope is in `PHASE3-SAAS-PLATFORM-SCOPE.md` (v2) at the repo root. Mobi
 ```
 sp-saas-platform/
   api/      Fastify 5 + TypeScript + Prisma 5 API (Postgres, Redis)
-  deploy/   docker-compose, nginx, backup and certificate scripts for the 1 GB droplet
+  web/      React + Vite web app (built on a PC, served by nginx)
+  agent/    Go agents for customers' computers (spvas-agent, spfast-agent)
+  deploy/   docker-compose, nginx, scripts (ship.ps1 for the API, ship-web.ps1 for the web app, upload-artifact.ps1 for installers)
 ../terraform/sp-saas-platform/   droplet, firewall, private Spaces buckets
 ../.github/workflows/sp-saas-*.yml   CI, deploy, manual Terraform
 ```
@@ -22,11 +24,11 @@ The build follows the order in the scope (section 7). Each step is tested before
 | 2 | **Organisations and roles**: create an org, invite by email, five roles, member management, never-zero-owners rule, org-wide MFA requirement, org audit log | Done. Tested. |
 | 3 | **Product catalog**: public catalog API, staff admin (draft, add files, publish, immutable), plans, seed for SP VAS Premium and SP Fast Enterprise | Done. Tested. |
 | 4 | **Billing and entitlements** on **Paystack**: checkout, verify, signed webhooks, subscriptions and renewals, cancel, perpetual licences, purchase-order (invoice) path, manual grants | Written. **Run the tests and send me the result** (`test/billing.test.ts`). |
-| 5 | Licensed downloads: entitlement check, short-lived signed URL, download log | Not started. Schema and storage layout exist. |
-| 6 | Device registry and agent API: enrolment tokens, heartbeat, endpoint limits, revoke | Not started. Schema exists. |
-| 7 | Platform web front end (React) | Not started. |
-| 8 | Desktop agents for SP VAS and SP Fast Enterprise (Go): Windows, Ubuntu/Debian, macOS, RPM, tar, container | Not started. |
-| 9 | API keys | Not started. Schema exists. |
+| 5 | **Licensed downloads**: entitlement check, five-minute signed links, download log; installers stored on the droplet (or Spaces), served by nginx only after the API's check | Written. **Run the tests.** |
+| 6 | **Device registry and agent API**: one-time enrolment codes, credentials, heartbeat, device limits (summed across plans, race-safe), update policy, revoke | Written. **Run the tests.** |
+| 7 | **Platform web app** (React + Vite): products and checkout, sign-in with two-step verification, dashboard, organisation and roles, billing, account security, staff admin | Written. **Build it and send me any errors** (`npm run build` in `web/`). |
+| 8 | **Desktop agents** (Go), one codebase built as `spvas-agent` and `spfast-agent` for Windows, Linux and macOS (x64 and ARM64): enrol, check in, update policy, run as a service. The product checks themselves are not written (open decision). Unsigned. | Core written. **Install Go, run `go test`, build, and send me the result** (see `agent/README.md`). |
+| 9 | **API keys**: create, revoke, read-only access to entitlements and devices, per-key rate limit | Written. **Run the tests.** |
 | 10 | Marketing-site integration (`/saas-products` reads the catalog) | Not started. Needs your approval before any existing file is edited. |
 | 11 | Raphael, the AI support agent, with email hand-off to support@stackprimeconsulting.com.ng | Not started. |
 
@@ -91,6 +93,18 @@ npm test
 Whenever a new migration appears, repeat the three test-database lines.
 
 Make an account a StackPrime staff member with `npm run make-staff -- you@example.com`. Staff routes also require that account to have MFA on.
+
+## Run the web app on your computer
+
+With the API running (`npm run dev` in `api`), open a second window:
+
+```powershell
+cd sp-saas-platform\web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The dev server forwards `/v1` to the API on port 4000, so sign-in cookies work exactly as in production. Verification and reset emails go to the Mailpit inbox at http://localhost:8025; their links open the web app. `npm run build` makes the production build in `web/dist`; `npm run typecheck` checks types only.
 
 ## Settings (`api/.env`)
 
@@ -163,6 +177,36 @@ A person with no organisation manages their own purchases and downloads.
 | POST | `/admin/products/:slug/versions` | Staff: creates a draft |
 | POST, DELETE | `/admin/versions/:id/artifacts`, `/admin/artifacts/:id` | Staff, drafts only. Android and iOS are rejected (Phase 4) |
 | POST | `/admin/versions/:id/publish` | Staff: needs at least one file; immutable afterwards |
+
+### Downloads (Step 5)
+
+| Method | Path | Needs |
+|---|---|---|
+| GET | `/downloads` | `downloads:create` (owner, IT admin, standard user, individuals). Latest releases, with checksums, of products the account has |
+| POST | `/downloads` | Same. `{ artifactId }` returns a five-minute `url`; entitlement is checked and the request is logged |
+| GET | `/downloads/file/:token` | The signed token only. nginx serves the file; expired, altered or forged tokens are refused |
+| GET | `/admin/products/:slug/versions` | Staff: releases and files, including storage paths |
+| PATCH | `/admin/versions/:id` | Staff: `{ minSupported }`, the "agents older than this must update" flag |
+
+### Devices and agents (Step 6)
+
+| Method | Path | Needs |
+|---|---|---|
+| POST | `/devices/enrol-tokens` | `devices:manage`. `{ productSlug }` returns a one-time code, valid 24 hours |
+| GET | `/devices` | `devices:read`, or an API key. Devices, online state, and places in use against the limit |
+| DELETE | `/devices/:id` | `devices:manage`. Frees the place; the agent is refused on its next call |
+| POST | `/agent/enrol` | The one-time code. `{ token, hostname, platform, arch, agentVersion }` returns the device credential |
+| POST | `/agent/heartbeat` | `Authorization: Device <credential>`. Returns status, interval, latest and minimum versions, and whether an update is available or required |
+
+The device limit for a product is the sum of the limits of the organisation's active plans (two invoices of 40 allow 80). A plan with no limit means unlimited. Enrolment is serialised per organisation and product, so racing agents cannot exceed the limit. Mobile platforms are rejected (Phase 4).
+
+### API keys (Step 9)
+
+| Method | Path | Needs |
+|---|---|---|
+| POST, GET, DELETE | `/api-keys`, `/api-keys/:id` | `apikeys:manage` (owner, IT admin) |
+
+A key is shown once and only its hash is stored. Keys can be IT admin, standard user or auditor, never owner or billing admin, and never more than their creator can do. Send it as `Authorization: ApiKey spk_...`. Keys work only on routes that read data (currently `GET /entitlements` and `GET /devices`); they cannot download, buy or change anything. Each key has its own rate limit.
 
 ### Billing and entitlements (Step 4)
 

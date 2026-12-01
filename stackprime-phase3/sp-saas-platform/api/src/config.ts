@@ -29,7 +29,10 @@ const schema = z
     PAYSTACK_SECRET_KEY: z.string().optional(),
     PAYSTACK_BASE_URL: z.string().url().default('https://api.paystack.co'),
 
-    // Download storage (step 5).
+    // Where installers live. "local": files on the droplet, served by nginx after the API checks entitlement
+    // (no extra cost). "spaces": a private DigitalOcean Spaces bucket with short-lived signed links.
+    ARTIFACT_STORE: z.enum(['local', 'spaces']).default('local'),
+    ARTIFACTS_DIR: z.string().default('./artifacts'), // used only when running the API directly in development
     SPACES_ENDPOINT: z.string().optional(),
     SPACES_REGION: z.string().optional(),
     SPACES_BUCKET: z.string().optional(),

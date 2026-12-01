@@ -28,7 +28,8 @@ export function Products() {
 }
 
 function ProductSheet({ product }: { product: Product }) {
-  const { status, can } = useAuth();
+  const { status, can, me } = useAuth();
+  const complimentary = status === 'in' && me?.isPlatformOwner === true;
   const nav = useNavigate();
   const currencies = [...new Set(product.plans.flatMap((p) => p.prices.map((x) => x.currency)))];
   const [currency, setCurrency] = useState(currencies.includes('NGN') ? 'NGN' : (currencies[0] ?? ''));
@@ -103,8 +104,11 @@ function ProductSheet({ product }: { product: Product }) {
               })}
             </div>
 
-            {error && <Notice kind="bad">{error}</Notice>}
-            {price?.purchasable ? (
+            {complimentary ? (
+              <Notice>Platform owner complimentary access is enabled. You can access this product without payment.</Notice>
+            ) : null}
+            {!complimentary && error && <Notice kind="bad">{error}</Notice>}
+            {!complimentary && (price?.purchasable ? (
               status === 'in' && !can('billing:manage') ? (
                 <Notice>Ask your organisation&rsquo;s owner or billing admin to buy this plan.</Notice>
               ) : (
@@ -118,7 +122,7 @@ function ProductSheet({ product }: { product: Product }) {
                 {status === 'in' ? <>Request an invoice under <Link to="/billing#invoices">Billing</Link>, or </> : 'Email '}
                 <a href="mailto:support@stackprimeconsulting.com.ng">support@stackprimeconsulting.com.ng</a>.
               </Notice>
-            )}
+            ))}
           </>
         )}
       </div>

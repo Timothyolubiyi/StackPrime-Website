@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=SP VAS Desktop Manager
+Comment=Desktop management application for the StackPrime SP VAS Agent
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/stackprimedesktopmanager %u
+Terminal=false
+Type=Application
+Icon=stackprimedesktopmanager
+Categories=Utility;
+StartupWMClass=stackprimedesktopmanager
+
+ 

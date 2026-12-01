@@ -6,6 +6,28 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+// Complimentary access is granted only to the explicitly configured internal organisation.
+const configuredInternalOrgId = process.env.STACKPRIME_INTERNAL_ORG_ID?.trim();
+let verifiedInternalOrgId: string | null = null;
+
+if (configuredInternalOrgId) {
+  const internalOrg = await prisma.org.findUnique({
+    where: { id: configuredInternalOrgId },
+    select: { id: true, name: true },
+  });
+
+  if (!internalOrg || internalOrg.name !== 'StackPrime Consulting Ltd') {
+    throw new Error(
+      'STACKPRIME_INTERNAL_ORG_ID must identify the verified StackPrime Consulting Ltd organisation.',
+    );
+  }
+
+  verifiedInternalOrgId = internalOrg.id;
+  console.log('Verified StackPrime internal organisation for complimentary product access.');
+} else {
+  console.warn('STACKPRIME_INTERNAL_ORG_ID is not configured; complimentary internal grants are skipped.');
+}
+
 const products = [
   {
     slug: 'sp-vas',
@@ -63,6 +85,59 @@ for (const p of products) {
       create: { productId: product.id, ...plan, billingModel: 'SUBSCRIPTION' }, // endpoint limits and prices: open decisions
     });
   }
+
+  if (verifiedInternalOrgId) {
+    const internalPlanCode = plans[0]?.code;
+
+    if (!internalPlanCode) {
+      throw new Error(`No plan is configured for internal complimentary access to ${p.slug}.`);
+    }
+
+    const internalPlan = await prisma.plan.findUnique({
+      where: {
+        productId_code: {
+          productId: product.id,
+          code: internalPlanCode,
+        },
+      },
+    });
+
+    if (!internalPlan || !internalPlan.isActive) {
+      throw new Error(`No active internal grant plan is available for ${p.slug}.`);
+    }
+
+    const existingGrant = await prisma.entitlement.findFirst({
+      where: {
+        orgId: verifiedInternalOrgId,
+        productId: product.id,
+        isInternalComplimentary: true,
+        status: 'ACTIVE',
+        expiresAt: null,
+      },
+      select: { id: true },
+    });
+
+    if (!existingGrant) {
+      await prisma.entitlement.create({
+        data: {
+          orgId: verifiedInternalOrgId,
+          productId: product.id,
+          planId: internalPlan.id,
+          status: 'ACTIVE',
+          source: 'MANUAL',
+          endpointLimit: null,
+          isInternalComplimentary: true,
+          startsAt: new Date(),
+          expiresAt: null,
+        },
+      });
+
+      console.log(`granted complimentary internal access: ${p.slug}`);
+    } else {
+      console.log(`active complimentary internal grant already exists: ${p.slug}`);
+    }
+  }
+
   console.log(`seeded ${p.slug} (${plans.length} plans)`);
 }
 await prisma.$disconnect();

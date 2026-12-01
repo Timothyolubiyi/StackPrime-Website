@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --ground: #edf1f4;
   --surface: #ffffff;
   --ink: #11202c;
@@ -33,7 +33,7 @@ a:hover { color: var(--steel-deep); }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* ── shell ── */
+/* â”€â”€ shell â”€â”€ */
 .shell { display: grid; grid-template-columns: 15.5rem 1fr; min-height: 100vh; }
 .rail { background: var(--steel-deep); color: #dce7f2; padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 0; height: 100vh; }
 .brand { font: 600 1.15rem var(--font-head); color: #fff; text-decoration: none; display: flex; align-items: center; gap: .6rem; }
@@ -61,7 +61,7 @@ a:hover { color: var(--steel-deep); }
   .rail-foot { margin: 0 0 0 auto; }
 }
 
-/* ── page structure ── */
+/* â”€â”€ page structure â”€â”€ */
 .page { display: grid; gap: 1.5rem; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .intro { color: var(--muted); margin: .4rem 0 0; }
@@ -78,7 +78,7 @@ a:hover { color: var(--steel-deep); }
 .small { font-size: .875rem; }
 .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: .9em; overflow-wrap: anywhere; }
 
-/* ── forms ── */
+/* â”€â”€ forms â”€â”€ */
 .field { display: grid; gap: .3rem; }
 .field-label { font-weight: 700; font-size: .95rem; }
 .field-hint { color: var(--muted); font-size: .875rem; }
@@ -120,14 +120,14 @@ textarea { min-height: 5rem; resize: vertical; }
 .spinner { width: 1.1rem; height: 1.1rem; border: 3px solid var(--line); border-top-color: var(--steel); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── tables ── */
+/* â”€â”€ tables â”€â”€ */
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .95rem; }
 th { text-align: left; font-weight: 700; color: var(--muted); font-size: .875rem; padding: .5rem .75rem; border-bottom: 2px solid var(--line); white-space: nowrap; }
 td { padding: .65rem .75rem; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ── the access ledger: one ruled row per product, the bar on the left encodes its state ── */
+/* â”€â”€ the access ledger: one ruled row per product, the bar on the left encodes its state â”€â”€ */
 .ledger { display: grid; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
 .ledger-row { display: grid; grid-template-columns: .4rem 1fr auto; gap: 1rem; align-items: center; border-bottom: 1px solid var(--line-soft); }
 .ledger-row:last-child { border-bottom: 0; }
@@ -142,7 +142,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ledger-side { padding: 1rem 1.25rem 1rem 0; display: grid; gap: .5rem; justify-items: end; }
 @media (max-width: 40rem) { .ledger-row { grid-template-columns: .4rem 1fr; } .ledger-side { grid-column: 2; justify-items: start; padding: 0 1rem 1rem 0; } }
 
-/* ── product spec sheet ── */
+/* â”€â”€ product spec sheet â”€â”€ */
 .product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; }
 @media (max-width: 52rem) { .product { grid-template-columns: 1fr; } }
 .product h2 { font-size: 1.4rem; }
@@ -168,3 +168,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabs { display: flex; gap: .25rem; border-bottom: 2px solid var(--line); flex-wrap: wrap; }
 .tabs button { font: 700 .95rem var(--font-body); background: none; border: 0; padding: .6rem 1rem; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; }
 .tabs button[aria-selected='true'] { color: var(--steel-deep); border-bottom-color: var(--steel); }
+
+
+/* SP VAS in-app documentation */
+.guide-manual-list { display: grid; gap: 1rem; }
+.guide-manual { border: 1px solid var(--line); border-left: 4px solid var(--steel); border-radius: var(--radius); padding: 1rem; background: #fff; }
+.guide-manual h3 { margin: 0 0 .45rem; }
+.guide-manual p { color: var(--muted); margin-bottom: .8rem; }
+.guide-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .7rem; }
+.guide-steps li { padding-left: .2rem; }

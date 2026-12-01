@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, Route, Routes } from 'react-router-dom';
+﻿import { Link, NavLink, Outlet, Route, Routes } from 'react-router-dom';
 import { RequireAuth, useAuth } from './auth';
 import { Button, Page, Splash } from './ui';
 import { Account } from './pages/Account';
@@ -8,6 +8,8 @@ import { Billing, BillingComplete } from './pages/Billing';
 import { Dashboard } from './pages/Dashboard';
 import { Organisation } from './pages/Organisation';
 import { Products } from './pages/Products';
+import { SPVASGuide } from './pages/SPVASGuide';
+import SPVASAssessments from './pages/SPVASAssessments';
 
 function Brand({ to }: { to: string }) {
   return (
@@ -49,6 +51,8 @@ function Layout() {
           <NavLink to="/" end>Products</NavLink>
           {(can('billing:read') || can('billing:manage')) && <NavLink to="/billing">Billing</NavLink>}
           <NavLink to="/organisation">Organisation</NavLink>
+          <NavLink to="/guides/sp-vas">SP VAS User Guide</NavLink>
+          <NavLink to="/sp-vas/assessments">SP VAS Assessments</NavLink>
           <NavLink to="/account">Account</NavLink>
           {me?.isStaff && <NavLink to="/admin">Admin</NavLink>}
         </nav>
@@ -85,6 +89,8 @@ export default function App() {
         <Route path="/billing" element={<RequireAuth><Billing /></RequireAuth>} />
         <Route path="/billing/complete" element={<RequireAuth><BillingComplete /></RequireAuth>} />
         <Route path="/organisation" element={<RequireAuth><Organisation /></RequireAuth>} />
+        <Route path="/guides/sp-vas" element={<RequireAuth><SPVASGuide /></RequireAuth>} />
+        <Route path="/sp-vas/assessments" element={<RequireAuth><SPVASAssessments /></RequireAuth>} />
         <Route path="/accept-invite" element={<RequireAuth><AcceptInvite /></RequireAuth>} />
         <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth staff><Admin /></RequireAuth>} />
@@ -93,3 +99,5 @@ export default function App() {
     </Routes>
   );
 }
+
+

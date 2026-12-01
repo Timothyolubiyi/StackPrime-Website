@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
 import type { Org, User } from '@prisma/client';
+import { sha256 } from '../lib/crypto.js';
 import { prisma } from '../lib/db.js';
 import { permissionsFor, type Permission } from '../lib/rbac.js';
 
@@ -7,6 +8,7 @@ export interface AuthContext {
   user: User & { org: Org | null };
   sessionId: string;
   permissions: Set<Permission>;
+  viaApiKey?: boolean;
 }
 
 declare module 'fastify' {
@@ -88,3 +90,59 @@ export const requireStaff: preHandlerAsyncHookHandler[] = [
     }
   },
 ];
+
+/**
+ * Accepts `Authorization: ApiKey spk_...` as well as a normal sign-in. A key acts as its organisation with
+ * the permissions of its roles. Use this only on routes that READ data: a key has no person behind it, so
+ * routes that record "who did this" against a user must keep using `authenticate`.
+ */
+export const authenticateOrKey: preHandlerAsyncHookHandler = async function (req: FastifyRequest, reply: FastifyReply) {
+  const header = req.headers.authorization ?? '';
+  if (!header.startsWith('ApiKey ')) return authenticate.call(this, req, reply);
+
+  const key = header.slice(7).trim();
+  if (!/^spk_[A-Za-z0-9_-]{20,80}$/.test(key)) return unauthenticated(reply);
+  const row = await prisma.apiKey.findUnique({ where: { keyHash: sha256(key) }, include: { org: true } });
+  if (!row || row.revokedAt) return unauthenticated(reply);
+
+  // Record use, at most once a minute per key.
+  if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) {
+    void prisma.apiKey.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => undefined);
+  }
+  const now = new Date();
+  const user = {
+    id: `apikey:${row.id}`,
+    email: `api-key:${row.name}`,
+    name: row.name,
+    passwordHash: '',
+    emailVerifiedAt: now,
+    mfaSecretEnc: null,
+    mfaEnabled: true,
+    isStaff: false,
+    isPlatformOwner: false,
+    staffRoles: [],
+    staffSuspendedAt: null,
+    roles: row.roles,
+    orgId: row.orgId,
+    createdAt: row.createdAt,
+    updatedAt: row.createdAt,
+    org: row.org,
+  };
+  req.auth = { user, sessionId: `apikey:${row.id}`, permissions: permissionsFor(user), viaApiKey: true };
+};
+
+export const requirePermissionOrKey = (...needed: Permission[]): preHandlerAsyncHookHandler[] => [
+  authenticateOrKey,
+  async (req, reply) => {
+    const have = req.auth?.permissions;
+    if (!have || !needed.every((p) => have.has(p))) {
+      return reply.code(403).send({ code: 'FORBIDDEN', message: 'You do not have permission to do that.' });
+    }
+  },
+];
+
+/** Rate-limit key: one bucket per API key or device (not per IP) so one busy integration cannot starve others. */
+export const rateLimitKey = (req: FastifyRequest): string => {
+  const h = req.headers.authorization ?? '';
+  return h.startsWith('ApiKey ') || h.startsWith('Device ') ? `key:${sha256(h).slice(0, 16)}` : req.ip;
+};

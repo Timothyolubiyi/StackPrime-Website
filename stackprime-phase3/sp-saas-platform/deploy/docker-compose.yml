@@ -69,6 +69,8 @@ services:
     image: registry.digitalocean.com/${DO_REGISTRY_NAMESPACE}/sp-saas-api:${API_TAG}
     restart: unless-stopped
     env_file: .env.api
+    volumes:
+      - /opt/sp-saas/artifacts:/app/artifacts
     environment:
       NODE_OPTIONS: --max-old-space-size=${API_HEAP_MB:-192}
     depends_on:
@@ -92,7 +94,8 @@ services:
       - "443:443"
     volumes:
       - ./nginx/app.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./web-dist:/srv/web:ro # React SPA build (step 7); empty until then
+      - ./web-dist:/srv/web:ro # the web app build
+      - /opt/sp-saas/artifacts:/srv/artifacts:ro # installers; only ever served through the API's access check
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot:ro
     depends_on:

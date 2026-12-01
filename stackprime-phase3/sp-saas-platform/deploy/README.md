@@ -25,6 +25,23 @@ All commands run in PowerShell on your PC, in the repo folder. `$HOME\.ssh\sp_ad
 
 Check: `https://app.stackprimeconsulting.com.ng/healthz` answers `{"status":"ok"}` and `/v1/catalog` lists the two products.
 
+## Installers
+
+Installers are kept on the droplet in `/opt/sp-saas/artifacts` (no Spaces subscription needed). nginx serves them only after the API has checked the person's plan and issued a five-minute signed link; the folder cannot be reached directly from the internet. To publish one:
+
+1. `.\sp-saas-platform\deploy\upload-artifact.ps1 -Server app.stackprimeconsulting.com.ng -Slug sp-fast -Version 1.0.0 -File .\spfast-agent-1.0.0.msi` copies it over SSH, checks it arrived intact, and prints the values to enter.
+2. In the web app, **Admin, Releases**: create a draft version, add the file (choose it again so its size and checksum fill in), then publish.
+
+Disk: the droplet has 25 GB. Each release of a few files is small, but check `df -h /` from time to time. If installers outgrow the disk, switch to a Spaces bucket (set `ARTIFACT_STORE=spaces` and the `SPACES_*` values in `.env.api`, and create the bucket with Terraform) with no other change.
+
+## The web app
+
+The web app (`sp-saas-platform/web`) is built on your PC and copied to the droplet; nginx serves it from `web-dist/`.
+
+`.\sp-saas-platform\deploy\ship-web.ps1 -Server app.stackprimeconsulting.com.ng`
+
+It installs, builds, uploads, refreshes the nginx config (security headers, caching, single-page fallback), reloads nginx and checks that the site answers. Run `ship.ps1` first whenever the API changed. Old built files are kept for 30 days so a browser that still holds the previous page never sees a blank screen mid-deploy.
+
 ## Every later deploy
 
 `.\sp-saas-platform\deploy\ship.ps1 -Server app.stackprimeconsulting.com.ng`

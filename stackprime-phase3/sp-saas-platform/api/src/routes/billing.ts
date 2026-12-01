@@ -9,7 +9,7 @@ import { activeEntitlementWhere, entitlementState, ownerOf } from '../lib/entitl
 import { httpError } from '../lib/errors.js';
 import { purchaseOrderMail, sendMail } from '../lib/mail.js';
 import { disableSubscription, initializeTransaction, subscriptionManageLink, verifyTransaction } from '../lib/paystack.js';
-import { authenticate, requirePermission } from '../plugins/authenticate.js';
+import { authenticateOrKey, rateLimitKey, requirePermission } from '../plugins/authenticate.js';
 
 const limit = (max: number) => ({ rateLimit: { max, timeWindow: '1 minute' } });
 const currency = z.string().trim().regex(/^[A-Za-z]{3}$/, 'Use a 3-letter currency code.').transform((s) => s.toUpperCase());
@@ -84,7 +84,7 @@ export default async function billingRoutes(app: FastifyInstance) {
   });
 
   // ── what the signed-in person's account is entitled to ──
-  app.get('/entitlements', { preHandler: authenticate }, async (req) => {
+  app.get('/entitlements', { preHandler: authenticateOrKey, config: { rateLimit: { max: 120, timeWindow: '1 minute', keyGenerator: rateLimitKey } } }, async (req) => {
     const rows = await prisma.entitlement.findMany({
       where: ownerOf(req.auth!.user),
       include: { product: { select: { slug: true, name: true } }, plan: { select: { code: true, name: true, interval: true, endpointLimit: true } } },

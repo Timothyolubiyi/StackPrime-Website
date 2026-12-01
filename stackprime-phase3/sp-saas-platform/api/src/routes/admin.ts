@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { audit } from '../lib/audit.js';
 import { prisma } from '../lib/db.js';
 import { httpError } from '../lib/errors.js';
-import { ARCHES, DESKTOP_PLATFORMS, archFromSlug, platformFromSlug } from '../lib/platform.js';
+import { ARCHES, DESKTOP_PLATFORMS, archFromSlug, archToSlug, platformFromSlug, platformToSlug } from '../lib/platform.js';
 import { requireStaff } from '../plugins/authenticate.js';
 
 // StackPrime staff only. Every change is written to the audit log.
@@ -15,42 +15,6 @@ const staff = (max = 60) => ({ preHandler: requireStaff, config: limit(max) });
 const isUniqueViolation = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 
 export default async function adminRoutes(app: FastifyInstance) {
-  // Staff-only product and plan listing for pricing and access administration.
-  app.get('/products', staff(60), async () => {
-    const products = await prisma.product.findMany({
-      include: {
-        plans: {
-          include: { prices: true },
-          orderBy: { name: 'asc' },
-        },
-      },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    });
-
-    return {
-      products: products.map((product) => ({
-        id: product.id,
-        slug: product.slug,
-        name: product.name,
-        isActive: product.isActive,
-        plans: product.plans.map((plan) => ({
-          id: plan.id,
-          code: plan.code,
-          name: plan.name,
-          billingModel: plan.billingModel,
-          interval: plan.interval,
-          endpointLimit: plan.endpointLimit,
-          isActive: plan.isActive,
-          prices: plan.prices.map((price) => ({
-            currency: price.currency,
-            amountMinor: price.amountMinor,
-            isActive: price.isActive,
-            hasProviderPlan: price.providerPlanCode !== null,
-          })),
-        })),
-      })),
-    };
-  });
   // ── product copy ──
   app.patch<{ Params: { slug: string } }>('/products/:slug', staff(30), async (req) => {
     const body = z
@@ -93,6 +57,34 @@ export default async function adminRoutes(app: FastifyInstance) {
     const updated = await prisma.plan.update({ where: { id: plan.id }, data: body });
     await audit(req, { action: 'catalog.plan_updated', actorId: req.auth!.user.id, targetType: 'plan', targetId: plan.id, meta: { changed: Object.keys(body) } });
     return { id: updated.id, code: updated.code, name: updated.name, endpointLimit: updated.endpointLimit, isActive: updated.isActive };
+  });
+
+  // ── releases for one product, newest first, with their files (staff may see storage keys) ──
+  app.get<{ Params: { slug: string } }>('/products/:slug/versions', staff(60), async (req) => {
+    const product = await prisma.product.findUnique({ where: { slug: req.params.slug } });
+    if (!product) throw httpError(404, 'NOT_FOUND', 'Product not found.');
+    const versions = await prisma.version.findMany({ where: { productId: product.id }, orderBy: { createdAt: 'desc' }, include: { artifacts: true } });
+    return {
+      versions: versions.map((v) => ({
+        id: v.id,
+        version: v.version,
+        changelog: v.changelog,
+        minSupported: v.minSupported,
+        published: v.publishedAt !== null,
+        publishedAt: v.publishedAt,
+        artifacts: v.artifacts.map((a) => ({ id: a.id, platform: platformToSlug(a.platform), arch: archToSlug(a.arch), filename: a.filename, sizeBytes: Number(a.sizeBytes), sha256: a.sha256, storageKey: a.storageKey })),
+      })),
+    };
+  });
+
+  // "Agents older than this must update." A policy flag, so it can change even after a release is published.
+  app.patch<{ Params: { id: string } }>('/versions/:id', staff(30), async (req) => {
+    const { minSupported } = z.object({ minSupported: z.boolean() }).parse(req.body);
+    const v = await prisma.version.findUnique({ where: { id: req.params.id } });
+    if (!v) throw httpError(404, 'NOT_FOUND', 'Version not found.');
+    await prisma.version.update({ where: { id: v.id }, data: { minSupported } });
+    await audit(req, { action: 'catalog.version_policy_changed', actorId: req.auth!.user.id, targetType: 'version', targetId: v.id, meta: { minSupported } });
+    return { id: v.id, minSupported };
   });
 
   // ── versions: create (draft) -> add artifacts -> publish (then immutable) ──

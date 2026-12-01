@@ -409,3 +409,18 @@ describe('manual grants', () => {
     expect(await prisma.auditLog.count({ where: { action: 'billing.entitlement_revoked', orgId } })).toBe(1);
   });
 });
+
+describe('admin product listing', () => {
+  it('shows plan ids and price status to staff only, never provider codes', async () => {
+    const cat = await seedCatalog();
+    expect((await call(await createUser(app), 'GET', '/v1/admin/products')).statusCode).toBe(403);
+
+    const res = await call(await createStaff(app), 'GET', '/v1/admin/products');
+    expect(res.statusCode).toBe(200);
+    const product = res.json().products.find((p: { slug: string }) => p.slug === cat.slug);
+    const monthly = product.plans.find((p: { code: string }) => p.code === 'sub-monthly');
+    expect(monthly.id).toBe(cat.monthly.id);
+    expect(monthly.prices[0]).toMatchObject({ currency: 'NGN', amountMinor: 2_500_000, hasProviderPlan: true });
+    expect(res.body).not.toContain(cat.planCode);
+  });
+});
