@@ -97,6 +97,7 @@ func (s *PlatformService) GetWorkspace(slaTarget float64) (map[string]any, error
 		"probes":        "/v1/monitoring/probes",
 		"devices":       "/v1/devices",
 		"downloads":     "/v1/downloads",
+		"downloadsHistory": "/v1/downloads/history",
 		"auditLogs":     "/v1/monitoring/audit-logs?take=100",
 		"sla":           "/v1/monitoring/sla?" + query.Encode(),
 	}
@@ -232,6 +233,20 @@ func (s *PlatformService) GenerateMonitoringReport(from, to, targetID string) (m
 		body["targetId"] = targetID
 	}
 	return s.apiRequest(http.MethodPost, "/v1/monitoring/reports", body, true)
+}
+
+func (s *PlatformService) GenerateSLAReport(from, to, targetID string, targetAvailability float64) (map[string]any, error) {
+	body := map[string]any{"targetAvailability": targetAvailability}
+	if strings.TrimSpace(from) != "" {
+		body["from"] = from
+	}
+	if strings.TrimSpace(to) != "" {
+		body["to"] = to
+	}
+	if strings.TrimSpace(targetID) != "" {
+		body["targetId"] = targetID
+	}
+	return s.apiRequest(http.MethodPost, "/v1/monitoring/sla/reports", body, true)
 }
 
 func (s *PlatformService) DownloadArtifact(artifactID string) (map[string]any, error) {
