@@ -589,4 +589,101 @@ export default async function monitoringOperationsRoutes(app: FastifyInstance) {
       privateProbes,
     };
   });
+
+  // Organisation-scoped audit history. Audit records are append-only and never expose
+  // another organisation's activity or internal credentials.
+  app.get('/monitoring/audit-logs', {
+    preHandler: requirePermission('audit:read'),
+    config: limit(60),
+  }, async (req) => {
+    const orgId = await requireFastEntitlement(req.auth!.user);
+    const parsed = z.object({
+      from: z.coerce.date().optional(),
+      to: z.coerce.date().optional(),
+      action: z.string().trim().min(1).max(120).optional(),
+      take: z.coerce.number().int().min(1).max(200).default(100),
+    }).strict().safeParse(req.query);
+    if (!parsed.success) throw httpError(400, 'VALIDATION_ERROR', 'Invalid audit history filters.');
+    const { from, to, action, take } = parsed.data;
+    if (from && to && from >= to) throw httpError(400, 'INVALID_DATE_RANGE', 'Audit start must be earlier than end.');
+
+    const rows = await prisma.auditLog.findMany({
+      where: {
+        orgId,
+        at: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) },
+        ...(action ? { action: { contains: action, mode: 'insensitive' } } : {}),
+      },
+      orderBy: { at: 'desc' },
+      take,
+    });
+    return {
+      auditLogs: rows.map((row) => ({
+        id: row.id.toString(),
+        at: row.at,
+        actorId: row.actorId,
+        action: row.action,
+        targetType: row.targetType,
+        targetId: row.targetId,
+        ip: row.ip,
+        meta: row.meta,
+      })),
+    };
+  });
+
+  // SLA view is derived only from recorded availability measurements in this organisation.
+  // It deliberately reports "no data" rather than treating missing samples as uptime.
+  app.get('/monitoring/sla', {
+    preHandler: requirePermission('monitoring:read'),
+    config: limit(30),
+  }, async (req) => {
+    const orgId = await requireFastEntitlement(req.auth!.user);
+    const parsed = z.object({
+      from: z.coerce.date().optional(),
+      to: z.coerce.date().optional(),
+      targetId: z.string().min(1).max(60).optional(),
+      targetAvailability: z.coerce.number().min(0).max(100).default(99.9),
+    }).strict().safeParse(req.query);
+    if (!parsed.success) throw httpError(400, 'VALIDATION_ERROR', 'Invalid SLA report filters.');
+
+    const now = new Date();
+    const from = parsed.data.from ?? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const to = parsed.data.to ?? now;
+    if (from >= to) throw httpError(400, 'INVALID_DATE_RANGE', 'SLA start must be earlier than end.');
+
+    const targets = await prisma.monitoringTarget.findMany({
+      where: { orgId, ...(parsed.data.targetId ? { id: parsed.data.targetId } : {}) },
+      select: { id: true, name: true, address: true, status: true },
+      orderBy: { name: 'asc' },
+    });
+    const sla = await Promise.all(targets.map(async (target) => {
+      const aggregate = await prisma.monitoringMeasurement.aggregate({
+        where: { orgId, targetId: target.id, observedAt: { gte: from, lte: to }, availabilityPct: { not: null } },
+        _avg: { availabilityPct: true },
+        _count: { _all: true },
+      });
+      const measuredAvailability = aggregate._avg.availabilityPct;
+      const sampleCount = aggregate._count._all;
+      return {
+        target,
+        targetAvailability: parsed.data.targetAvailability,
+        measuredAvailability,
+        sampleCount,
+        meetsTarget: measuredAvailability !== null && sampleCount > 0 && measuredAvailability >= parsed.data.targetAvailability,
+        status: sampleCount === 0 ? 'NO_DATA' : measuredAvailability! >= parsed.data.targetAvailability ? 'MEETING_TARGET' : 'BELOW_TARGET',
+      };
+    }));
+    return {
+      period: { from, to },
+      targetAvailability: parsed.data.targetAvailability,
+      targets: sla,
+      summary: {
+        targetCount: sla.length,
+        measuredCount: sla.filter((item) => item.sampleCount > 0).length,
+        meetingTarget: sla.filter((item) => item.status === 'MEETING_TARGET').length,
+        belowTarget: sla.filter((item) => item.status === 'BELOW_TARGET').length,
+        noData: sla.filter((item) => item.status === 'NO_DATA').length,
+      },
+    };
+  });
+
 }
