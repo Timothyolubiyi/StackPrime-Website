@@ -436,6 +436,7 @@ function TrendChart({ items, metric, label, suffix }: { items: Row[]; metric: st
     return x.toFixed(1) + ',' + y.toFixed(1)
   }).join(' ')
   const latest = values[values.length - 1]
+  const lastCoordinate = points.split(' ').slice(-1)[0].split(',')
   return <div className="trend-card">
     <div className="trend-heading"><div className="trend-title">{label}</div><strong>{latest.toFixed(2)}{suffix}</strong></div>
     <svg viewBox="0 0 720 170" role="img" aria-label={label + ' trend chart'}>
@@ -443,7 +444,7 @@ function TrendChart({ items, metric, label, suffix }: { items: Row[]; metric: st
       <line x1="20" y1="95" x2="700" y2="95" className="chart-gridline" />
       <line x1="20" y1="145" x2="700" y2="145" className="chart-gridline" />
       <polyline points={points} className="chart-line" />
-      {values.length > 0 && <circle cx={points.split(' ').at(-1)?.split(',')[0]} cy={points.split(' ').at(-1)?.split(',')[1]} r="5" className="chart-point" />}
+      {values.length > 0 && <circle cx={lastCoordinate[0]} cy={lastCoordinate[1]} r="5" className="chart-point" />}
     </svg>
     <div className="trend-foot"><span>{values.length} samples</span><span>Min {low.toFixed(2)}{suffix} · Max {high.toFixed(2)}{suffix}</span></div>
   </div>
