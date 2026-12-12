@@ -86,7 +86,6 @@ func (s *PlatformService) GetWorkspace(slaTarget float64) (map[string]any, error
 	}
 	query := url.Values{}
 	query.Set("targetAvailability", fmt.Sprintf("%.3f", slaTarget))
-	query.Set("take", "200")
 	endpoints := map[string]string{
 		"targets":       "/v1/monitoring/targets",
 		"measurements":  "/v1/monitoring/measurements?take=200",
