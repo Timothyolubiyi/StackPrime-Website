@@ -367,6 +367,11 @@ export default function App() {
               </div>)}
             </div>)}
             <button className="quiet-button" onClick={() => void OpenDownloadFolder()}>Open StackPrime Downloads folder</button>
+          </Panel>
+          <Panel title="Download history" subtitle="Recent product package downloads recorded by the platform">
+            <DataTable columns={['Downloaded','Product','Version','File','Platform','Architecture','Size']} empty="No package downloads have been recorded for this account.">
+              {downloadsHistory.map((d) => <tr key={d.id}><td>{when(d.createdAt)}</td><td>{d.product?.name}</td><td>{d.version}</td><td>{d.filename}</td><td>{d.platform}</td><td>{d.arch}</td><td>{size(d.sizeBytes)}</td></tr>)}
+            </DataTable>
           </Panel>}
 
           {section === 'audit' && <Panel title="Organisation audit trail" subtitle="Append-only records. Access is restricted by the audit-read permission.">
