@@ -36,7 +36,7 @@ func (s *AgentService) GetStatus() AgentStatus {
 		return result
 	}
 
-	handle, err := windows.OpenService(scm, name, windows.SERVICE_QUERY_STATUS)
+	handle, err := windows.OpenService(scm, name, windows.SERVICE_QUERY_STATUS|windows.SERVICE_START|windows.SERVICE_STOP)
 	if err != nil {
 		if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
 			result.State = "not_installed"
@@ -86,6 +86,41 @@ func (s *AgentService) GetStatus() AgentStatus {
 	}
 
 	return result
+}
+
+func (s *AgentService) StartAgent() (map[string]any, error) {
+	return s.controlAgent(true)
+}
+
+func (s *AgentService) StopAgent() (map[string]any, error) {
+	return s.controlAgent(false)
+}
+
+func (s *AgentService) controlAgent(start bool) (map[string]any, error) {
+	scm, err := mgr.Connect()
+	if err != nil {
+		return nil, fmt.Errorf("Cannot connect to Windows Service Control Manager: %w", err)
+	}
+	defer scm.Disconnect()
+
+	service, err := scm.OpenService(spFastAgentServiceName)
+	if err != nil {
+		return nil, fmt.Errorf("Could not open SP Fast Agent service: %w", err)
+	}
+	defer service.Close()
+
+	if start {
+		if err := service.Start(); err != nil {
+			return nil, fmt.Errorf("Could not start SP Fast Agent: %w", err)
+		}
+		return map[string]any{"state": "start_requested"}, nil
+	}
+
+	status, err := service.Control(svc.Stop)
+	if err != nil {
+		return nil, fmt.Errorf("Could not stop SP Fast Agent: %w", err)
+	}
+	return map[string]any{"state": fmt.Sprintf("control_state_%d", status.State)}, nil
 }
 
 func readSPFastAgentSnapshot(result *AgentStatus) error {

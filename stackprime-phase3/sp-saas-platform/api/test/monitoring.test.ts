@@ -869,7 +869,67 @@ describe('SP Fast monitoring pilot API', () => {
     expect(revokedProbe.revokedAt).not.toBeNull();
   });
 
+
+  it('returns organisation-scoped audit history and measured SLA compliance', async () => {
+    const t = await setup();
+    const other = await setup();
+    const created = await call(app, t.itAdmin, 'POST', '/v1/monitoring/targets', targetPayload);
+    expect(created.statusCode).toBe(201);
+    const targetId = created.json().target.id as string;
+    const check = await call(app, t.itAdmin, 'POST', '/v1/monitoring/targets/' + targetId + '/checks', checkPayload);
+    expect(check.statusCode).toBe(201);
+    const device = await prisma.device.create({
+      data: {
+        orgId: t.orgId,
+        productId: fastProductId,
+        platform: 'WINDOWS',
+        arch: 'X64',
+        hostname: 'sla-audit-test-agent-' + Date.now(),
+        agentVersion: '0.3.0',
+        secretHash: 'sla-audit-test-secret-' + Date.now(),
+        status: 'ACTIVE',
+      },
+    });
+    const assignment = await prisma.monitoringAssignment.create({
+      data: { orgId: t.orgId, checkId: check.json().check.id, deviceId: device.id },
+    });
+    const observedAt = new Date();
+    const run = await prisma.monitoringRun.create({
+      data: { orgId: t.orgId, assignmentId: assignment.id, status: 'SUCCEEDED', scheduledAt: observedAt, startedAt: observedAt, completedAt: observedAt },
+    });
+    await prisma.monitoringMeasurement.create({
+      data: {
+        orgId: t.orgId,
+        targetId,
+        runId: run.id,
+        sourceType: 'AGENT',
+        sourceId: device.id,
+        observedAt,
+        availabilityPct: 99.5,
+        latencyMs: 48,
+      },
+    });
+
+    const sla = await call(app, t.itAdmin, 'GET', '/v1/monitoring/sla?targetAvailability=99.9');
+    expect(sla.statusCode).toBe(200);
+    expect(sla.json().summary).toMatchObject({ targetCount: 1, measuredCount: 1, belowTarget: 1, noData: 0 });
+    expect(sla.json().targets[0]).toMatchObject({
+      target: { id: targetId },
+      measuredAvailability: 99.5,
+      sampleCount: 1,
+      status: 'BELOW_TARGET',
+    });
+
+    const ownAudit = await call(app, t.owner, 'GET', '/v1/monitoring/audit-logs?take=100');
+    expect(ownAudit.statusCode).toBe(200);
+    expect(ownAudit.json().auditLogs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: 'monitoring.target.created', targetId }),
+    ]));
+    const otherAudit = await call(app, other.owner, 'GET', '/v1/monitoring/audit-logs?take=100');
+    expect(otherAudit.statusCode).toBe(200);
+    expect(otherAudit.json().auditLogs).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ targetId }),
+    ]));
+  });
+
 });
-
-
-

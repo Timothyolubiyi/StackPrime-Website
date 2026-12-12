@@ -152,6 +152,102 @@ export default async function monitoringRoutes(app: FastifyInstance) {
     return reply.code(201).send({ check });
   });
 
+
+  // Generate a persisted, organisation-scoped SLA PDF from measured availability samples.
+  app.post('/monitoring/sla/reports', {
+    preHandler: requirePermission('monitoring:read'),
+    config: limit(5),
+  }, async (req, reply) => {
+    const parsed = z.object({
+      from: z.coerce.date().optional(),
+      to: z.coerce.date().optional(),
+      targetId: z.string().min(1).max(60).optional(),
+      targetAvailability: z.coerce.number().min(0).max(100).default(99.9),
+    }).strict().safeParse(req.body);
+    if (!parsed.success) throw httpError(400, 'VALIDATION_ERROR', 'Invalid SLA report filters.');
+
+    const user = req.auth!.user;
+    const orgId = await requireFastEntitlement(user);
+    const now = new Date();
+    const from = parsed.data.from ?? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const to = parsed.data.to ?? now;
+    if (from >= to) throw httpError(400, 'INVALID_DATE_RANGE', 'SLA report start must be earlier than end.');
+
+    const [organisation, targets] = await Promise.all([
+      prisma.org.findUnique({ where: { id: orgId }, select: { name: true } }),
+      prisma.monitoringTarget.findMany({
+        where: { orgId, ...(parsed.data.targetId ? { id: parsed.data.targetId } : {}) },
+        select: { id: true, name: true, address: true, status: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+
+    const events = await Promise.all(targets.map(async (target) => {
+      const aggregate = await prisma.monitoringMeasurement.aggregate({
+        where: { orgId, targetId: target.id, observedAt: { gte: from, lte: to }, availabilityPct: { not: null } },
+        _avg: { availabilityPct: true },
+        _count: { _all: true },
+      });
+      const availability = aggregate._avg.availabilityPct;
+      const samples = aggregate._count._all;
+      const state = samples === 0 ? 'NO_DATA' : availability! >= parsed.data.targetAvailability ? 'MEETING_TARGET' : 'BELOW_TARGET';
+      return {
+        id: target.id,
+        eventType: 'MONITORING_RUN' as const,
+        title: target.name + ' SLA availability assessment',
+        status: state,
+        occurredAt: to,
+        targetName: target.name,
+        address: target.address,
+        availabilityPct: availability,
+        error: samples === 0 ? 'No availability samples recorded in this reporting period.' : undefined,
+        details: { targetAvailability: parsed.data.targetAvailability, sampleCount: samples, targetStatus: target.status },
+      };
+    }));
+
+    const pdf = await renderSpFastMonitoringReport({
+      organisationName: organisation?.name ?? 'Organisation',
+      reportTitle: 'SP Fast Enterprise SLA Report',
+      reportType: 'SLA_REPORT',
+      generatedAt: now,
+      periodStart: from,
+      periodEnd: to,
+      events,
+    });
+    const reportId = randomUUID();
+    const filename = 'SP-Fast-SLA-Report-' + from.toISOString().slice(0, 10) + '-' + to.toISOString().slice(0, 10) + '.pdf';
+    const storageKey = 'sp-fast/reports/' + orgId + '/' + reportId + '.pdf';
+    await storeArtifactBytes(storageKey, 'application/pdf', pdf);
+    const report = await prisma.monitoringReport.create({
+      data: {
+        id: reportId,
+        orgId,
+        createdById: user.id,
+        reportType: 'SLA_REPORT',
+        title: 'SP Fast Enterprise SLA Report',
+        filename,
+        storageKey,
+        contentType: 'application/pdf',
+        sizeBytes: BigInt(pdf.length),
+        filters: { from: from.toISOString(), to: to.toISOString(), targetId: parsed.data.targetId ?? null, targetAvailability: parsed.data.targetAvailability },
+        eventIds: events.map((event) => event.id),
+      },
+    });
+    const url = await createDownloadUrl({ id: report.id, storageKey: report.storageKey, filename: report.filename });
+    await audit(req, {
+      action: 'monitoring.sla_report.generated',
+      actorId: user.id,
+      orgId,
+      targetType: 'MonitoringReport',
+      targetId: report.id,
+      meta: { from: from.toISOString(), to: to.toISOString(), targetCount: targets.length, targetAvailability: parsed.data.targetAvailability },
+    });
+    return reply.code(201).send({
+      report: { id: report.id, title: report.title, filename: report.filename, sizeBytes: Number(report.sizeBytes), eventCount: events.length },
+      download: { url, expiresInSeconds: DOWNLOAD_TTL_SECONDS },
+    });
+  });
+
   // Generate an organisation-scoped PDF snapshot of monitoring runs and incidents.
   app.post('/monitoring/reports', {
     preHandler: requirePermission('monitoring:read'),
