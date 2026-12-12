@@ -5,7 +5,7 @@ import {
   Login, Logout, GetSession, GetWorkspace, CreateTarget, CreateCheck,
   CreateDeviceEnrolmentToken, RevokeDevice, CreateAlertPolicy, SetAlertPolicyEnabled,
   AcknowledgeIncident, ResolveIncident, CreateAssignment, UpdateAssignment,
-  EnrollPrivateProbe, RevokePrivateProbe, GenerateMonitoringReport,
+  EnrollPrivateProbe, RevokePrivateProbe, GenerateMonitoringReport, GenerateSLAReport,
   DownloadArtifact, DownloadReport, OpenDownloadFolder,
 } from '../bindings/stackprime/spfast-desktop-manager/platformservice'
 import type { AgentStatus } from '../bindings/stackprime/spfast-desktop-manager/models'
@@ -112,6 +112,7 @@ export default function App() {
   const assignments = useMemo(() => dataRows(workspace, 'assignments', 'assignments'), [workspace])
   const reports = useMemo(() => dataRows(workspace, 'reports', 'reports'), [workspace])
   const products = useMemo(() => dataRows(workspace, 'downloads', 'products'), [workspace])
+  const downloadsHistory = useMemo(() => dataRows(workspace, 'downloadsHistory', 'downloads'), [workspace])
   const auditLogs = useMemo(() => dataRows(workspace, 'auditLogs', 'auditLogs'), [workspace])
   const probeData = obj(workspace, 'probes')
   const regionalProbes = list(probeData, 'sharedRegionalProbes')
@@ -225,6 +226,12 @@ export default function App() {
   async function generateReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     await act('report', () => GenerateMonitoringReport(reportFrom, reportTo, reportTarget), 'Monitoring PDF report generated.')
+  }
+  async function generateSLAReport() {
+    const result = await act('sla-report', () => GenerateSLAReport(reportFrom, reportTo, reportTarget, slaTarget), 'SLA PDF report generated.')
+    if (result?.download?.url) {
+      await act('sla-download', () => DownloadReport(result.download.url, result.report?.filename || 'SP-Fast-SLA-Report.pdf'), 'SLA PDF downloaded.', false)
+    }
   }
 
   if (!authenticated) {
@@ -341,6 +348,7 @@ export default function App() {
 
           {section === 'sla' && <Panel title="Service-level reporting" subtitle="Availability is calculated from actual recorded samples. Missing measurements are reported as no data, not uptime.">
             <div className="inline-control"><label>Availability target (%)</label><input type="number" min={0} max={100} step="0.01" value={slaTarget} onChange={(e) => setSlaTarget(Number(e.target.value))} /><button className="secondary-button" onClick={() => void refresh()}>Recalculate</button></div>
+            <div className="inline-control"><button className="primary-button" disabled={busy === "sla-report" || busy === "sla-download"} onClick={() => void generateSLAReport()}>Generate & download SLA PDF</button><span className="muted">Uses the selected report period and target filter below.</span></div>
             <div className="metrics-grid inner-metrics"><Metric label="TARGETS" value={show(slaData.summary?.targetCount ?? slaRows.length)} detail="Monitoring targets" state="neutral" icon="◎" /><Metric label="MEETING TARGET" value={show(slaData.summary?.meetingTarget ?? 0)} detail="Measured availability" state="good" icon="✓" /><Metric label="BELOW TARGET" value={show(slaData.summary?.belowTarget ?? 0)} detail="Requires investigation" state="bad" icon="!" /><Metric label="NO DATA" value={show(slaData.summary?.noData ?? 0)} detail="No availability samples" state="neutral" icon="—" /></div>
             <DataTable columns={['Target','Availability target','Measured availability','Samples','Compliance']} empty="No monitoring targets are available.">{slaRows.map((item) => <tr key={item.target?.id}><td>{item.target?.name}</td><td>{show(item.targetAvailability)}%</td><td>{item.measuredAvailability == null ? 'No data' : Number(item.measuredAvailability).toFixed(3) + '%'}</td><td>{item.sampleCount}</td><td><Status value={item.status} /></td></tr>)}</DataTable>
           </Panel>}
