@@ -4,7 +4,7 @@ import { GetStatus, StartAgent, StopAgent } from '../bindings/stackprime/spfast-
 import {
   Login, Logout, GetSession, GetWorkspace, CreateTarget, CreateCheck,
   CreateDeviceEnrolmentToken, RevokeDevice, CreateAlertPolicy, SetAlertPolicyEnabled,
-  AcknowledgeIncident, ResolveIncident, CreateAssignment, UpdateAssignment,
+  AcknowledgeIncident, ResolveIncident, CreateAssignment,
   EnrollPrivateProbe, RevokePrivateProbe, GenerateMonitoringReport, GenerateSLAReport,
   DownloadArtifact, DownloadReport, OpenDownloadFolder,
 } from '../bindings/stackprime/spfast-desktop-manager/platformservice'
@@ -123,7 +123,6 @@ export default function App() {
   const executors = assignmentSource === 'AGENT' ? activeAgents : assignmentSource === 'REGIONAL_PROBE' ? regionalProbes : privateProbes
   const pageTitle = nav.find((item) => item.id === section)?.label || 'Overview'
   const running = status?.running === true
-  const connected = status?.ipcConnected === true
   const serviceLabel = loading ? 'Checking' : running ? 'Running' : status?.state || 'Unavailable'
 
   const refresh = useCallback(async () => {
@@ -414,7 +413,7 @@ function Detail({ label, value }: { label: string; value: any }) {
   return <div className="detail-row"><span>{label}</span><strong title={String(value)}>{show(value)}</strong></div>
 }
 function Status({ value }: { value: any }) {
-  return <span className={'status-pill ' + tone(value)}>{show(value).replaceAll('_', ' ')}</span>
+  return <span className={'status-pill ' + tone(value)}>{show(value).replace(/_/g, ' ')}</span>
 }
 function DataTable({ columns, empty, children }: { columns: string[]; empty: string; children: ReactNode }) {
   const hasRows = Array.isArray(children) ? children.length > 0 : Boolean(children)
