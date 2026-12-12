@@ -128,6 +128,48 @@ jobs:
           test -d dist/assets
           echo "Frontend build validated."
 
+
+  desktop-manager:
+    name: Windows Desktop Manager bindings, frontend and Go build
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: stackprime-phase3/sp-saas-platform/desktop-manager/StackPrimeFastDesktopManager
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: stackprime-phase3/sp-saas-platform/desktop-manager/StackPrimeFastDesktopManager/go.sum
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: stackprime-phase3/sp-saas-platform/desktop-manager/StackPrimeFastDesktopManager/frontend/package-lock.json
+
+      - name: Install Wails CLI
+        shell: pwsh
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - name: Build Windows Desktop Manager
+        shell: pwsh
+        run: wails3 task build ARCH=amd64
+
+      - name: Validate executable
+        shell: pwsh
+        run: |
+          if (!(Test-Path ".\bin\spfastenterprisedesktopmanager.exe")) { throw "Desktop Manager executable was not produced." }
+          $file = Get-Item ".\bin\spfastenterprisedesktopmanager.exe"
+          if ($file.Length -lt 1000000) { throw "Desktop Manager executable is unexpectedly small." }
+          Write-Host "Desktop Manager build verified: $($file.Length) bytes"
+
   docker:
     name: API Docker image build
     runs-on: ubuntu-latest
