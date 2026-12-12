@@ -16,6 +16,7 @@ func main() {
 		Description: "StackPrime SP Fast Enterprise Desktop Manager",
 		Services: []application.Service{
 			application.NewService(&AgentService{}),
+			application.NewService(&PlatformService{}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
