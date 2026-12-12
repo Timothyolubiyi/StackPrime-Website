@@ -169,6 +169,86 @@ func (c *Client) SubmitAssessmentResult(ctx context.Context, credential, jobID s
 	}
 	return &out, nil
 }
+
+type MonitoringTarget struct {
+	ID      string          `json:"id"`
+	Name    string          `json:"name"`
+	Type    string          `json:"type"`
+	Address string          `json:"address"`
+	Config  json.RawMessage `json:"config"`
+}
+
+type MonitoringCheck struct {
+	ID              string           `json:"id"`
+	Protocol        string           `json:"protocol"`
+	IntervalSeconds int              `json:"intervalSeconds"`
+	TimeoutMs       int              `json:"timeoutMs"`
+	Config          json.RawMessage  `json:"config"`
+	Target          MonitoringTarget `json:"target"`
+}
+
+type MonitoringAssignment struct {
+	ID    string          `json:"id"`
+	Check MonitoringCheck `json:"check"`
+}
+
+type MonitoringRun struct {
+	ID             string               `json:"id"`
+	Status         string               `json:"status"`
+	Attempts       int                  `json:"attempts"`
+	LeaseExpiresAt *time.Time           `json:"leaseExpiresAt"`
+	Assignment     MonitoringAssignment `json:"assignment"`
+}
+
+type MonitoringClaimResponse struct {
+	Run *MonitoringRun `json:"run"`
+}
+
+type MonitoringLeaseResponse struct {
+	Status         string    `json:"status"`
+	LeaseExpiresAt time.Time `json:"leaseExpiresAt"`
+}
+
+type MonitoringResultRequest struct {
+	Status          string  `json:"status"`
+	LatencyMs       float64 `json:"latencyMs,omitempty"`
+	JitterMs        float64 `json:"jitterMs,omitempty"`
+	PacketLossPct   float64 `json:"packetLossPct,omitempty"`
+	AvailabilityPct float64 `json:"availabilityPct,omitempty"`
+	ErrorCode       string  `json:"errorCode,omitempty"`
+	Error           string  `json:"error,omitempty"`
+	ObservedAt      string  `json:"observedAt,omitempty"`
+}
+
+type MonitoringResultResponse struct {
+	Status string `json:"status"`
+}
+
+func (c *Client) ClaimMonitoring(ctx context.Context, credential string) (*MonitoringClaimResponse, error) {
+	var out MonitoringClaimResponse
+	if err := c.post(ctx, "/v1/agent/monitoring/claim", "Device "+credential, struct{}{}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) HeartbeatMonitoring(ctx context.Context, credential, runID string) (*MonitoringLeaseResponse, error) {
+	var out MonitoringLeaseResponse
+	path := "/v1/agent/monitoring/" + url.PathEscape(runID) + "/heartbeat"
+	if err := c.post(ctx, path, "Device "+credential, struct{}{}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) SubmitMonitoringResult(ctx context.Context, credential, runID string, result MonitoringResultRequest) (*MonitoringResultResponse, error) {
+	var out MonitoringResultResponse
+	path := "/v1/agent/monitoring/" + url.PathEscape(runID) + "/results"
+	if err := c.post(ctx, path, "Device "+credential, result, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
 func (c *Client) post(ctx context.Context, path, authorization string, in, out any) error {
 	body, err := json.Marshal(in)
 	if err != nil {

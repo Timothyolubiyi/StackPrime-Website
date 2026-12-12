@@ -11,6 +11,31 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+func TestStatusPipeNameForProduct(t *testing.T) {
+	tests := []struct {
+		product string
+		want    string
+	}{
+		{product: "sp-vas", want: statusPipeName},
+		{product: "sp-fast", want: spFastStatusPipeName},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.product, func(t *testing.T) {
+			got, err := pipeNameForProduct(tt.product)
+			if err != nil {
+				t.Fatalf("pipeNameForProduct(%q): %v", tt.product, err)
+			}
+			if got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+
+	if _, err := pipeNameForProduct("unknown"); err == nil {
+		t.Fatal("expected unsupported product error")
+	}
+}
 func TestStatusPipeRuntimeRoundTrip(t *testing.T) {
 	expected := Snapshot{
 		Product:        "sp-vas",

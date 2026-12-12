@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=SP Fast Enterprise Desktop Manager
+Comment=Desktop management application for the StackPrime SP Fast Agent
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/spfastenterprisedesktopmanager %u
+Terminal=false
+Type=Application
+Icon=spfastenterprisedesktopmanager
+Categories=Utility;
+StartupWMClass=spfastenterprisedesktopmanager
+
+ 

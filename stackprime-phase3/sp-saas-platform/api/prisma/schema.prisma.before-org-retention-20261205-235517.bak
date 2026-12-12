@@ -1,0 +1,896 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Enums ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+enum Role {
+  ORG_OWNER
+  BILLING_ADMIN
+  IT_ADMIN
+  STANDARD_USER
+  AUDITOR
+}
+
+// ANDROID / IOS are reserved for the Phase 4 mobile addendum and are NOT exposed by Phase 3 routes.
+enum Platform {
+  WINDOWS
+  MACOS
+  LINUX_DEB
+  LINUX_RPM
+  LINUX_TAR
+  CONTAINER
+  ANDROID
+  IOS
+}
+
+enum Arch {
+  X64
+  ARM64
+  UNIVERSAL
+}
+
+enum BillingModel {
+  SUBSCRIPTION
+  PERPETUAL
+}
+
+enum BillingInterval {
+  MONTH
+  YEAR
+  ONE_TIME
+}
+
+enum EntitlementStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum EntitlementSource {
+  PAYSTACK
+  STRIPE // reserved: only used if a Stripe adapter is added later
+  PO_INVOICE
+  MANUAL
+}
+
+enum PaymentProvider {
+  PAYSTACK
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  FLAGGED // paid, but the amount or currency did not match what we expected: needs a human
+}
+
+enum PurchaseOrderStatus {
+  REQUESTED
+  INVOICED
+  PAID
+  REJECTED
+}
+
+enum DeviceStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum AssessmentStatus {
+  DRAFT
+  AUTHORIZED
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AssessmentJobStatus {
+  QUEUED
+  CLAIMED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AssessmentFindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum AssessmentValidationState {
+  CONFIRMED
+  STRONGLY_INDICATED
+  UNVERIFIED
+  FALSE_POSITIVE
+}
+
+enum AssessmentFindingStatus {
+  OPEN
+  IN_PROGRESS
+  REMEDIATED
+  ACCEPTED_RISK
+  FALSE_POSITIVE
+}
+
+enum EmailTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Identity ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+enum StaffRole {
+  SUPER_ADMIN
+  PRODUCT_ADMIN
+  BILLING_ADMIN
+  SUPPORT_AGENT
+}
+
+enum MonitoringTargetType {
+  WEBSITE
+  HOST
+  IP_ADDRESS
+  SERVICE
+}
+
+enum MonitoringTargetStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum MonitoringProtocol {
+  HTTP
+  HTTPS
+  TCP
+  ICMP
+  DNS
+}
+
+enum MonitoringAssignmentStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum MonitoringSourceType {
+  AGENT
+  REGIONAL_PROBE
+}
+
+enum MonitoringRunStatus {
+  QUEUED
+  CLAIMED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  TIMED_OUT
+  CANCELLED
+}
+
+enum ProbeNodeStatus {
+  ACTIVE
+  OFFLINE
+  DISABLED
+}
+
+enum MonitoringMetric {
+  LATENCY_MS
+  JITTER_MS
+  PACKET_LOSS_PCT
+  AVAILABILITY_PCT
+  DOWNLOAD_MBPS
+  UPLOAD_MBPS
+}
+
+enum MonitoringOperator {
+  GT
+  GTE
+  LT
+  LTE
+  EQ
+}
+
+enum MonitoringIncidentStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model MonitoringTarget {
+  id        String                 @id @default(cuid())
+  orgId     String
+  org       Org                    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name      String
+  type      MonitoringTargetType
+  address   String
+  status    MonitoringTargetStatus @default(ACTIVE)
+  config    Json?
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  checks         MonitoringCheck[]
+  measurements   MonitoringMeasurement[]
+  alertPolicies  AlertPolicy[]
+  alertIncidents AlertIncident[]
+
+  @@unique([id, orgId])
+  @@index([orgId, status])
+  @@index([orgId, type])
+}
+
+model MonitoringCheck {
+  id              String             @id @default(cuid())
+  orgId           String
+  org             Org                @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  targetId        String
+  target          MonitoringTarget   @relation(fields: [targetId, orgId], references: [id, orgId], onDelete: Restrict)
+  protocol        MonitoringProtocol
+  intervalSeconds Int
+  timeoutMs       Int
+  config          Json?
+  enabled         Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  assignments MonitoringAssignment[]
+
+  @@unique([id, orgId])
+  @@index([orgId, targetId, enabled])
+}
+
+model MonitoringAssignment {
+  id          String                     @id @default(cuid())
+  orgId       String
+  org         Org                        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  checkId     String
+  check       MonitoringCheck            @relation(fields: [checkId, orgId], references: [id, orgId], onDelete: Restrict)
+  deviceId    String?
+  device      Device?                    @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Restrict)
+  probeNodeId String?
+  probeNode   ProbeNode?                 @relation(fields: [probeNodeId], references: [id], onDelete: Restrict)
+  status      MonitoringAssignmentStatus @default(ACTIVE)
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  runs MonitoringRun[]
+
+  @@unique([id, orgId])
+  @@index([orgId, status])
+  @@index([checkId, status])
+  @@index([deviceId, status])
+  @@index([probeNodeId, status])
+}
+
+model MonitoringRun {
+  id             String               @id @default(cuid())
+  orgId          String
+  org            Org                  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assignmentId   String
+  assignment     MonitoringAssignment @relation(fields: [assignmentId, orgId], references: [id, orgId], onDelete: Restrict)
+  status         MonitoringRunStatus  @default(QUEUED)
+  scheduledAt    DateTime
+  claimedAt      DateTime?
+  leaseExpiresAt DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  attempts       Int                  @default(0)
+  error          String?
+  createdAt      DateTime             @default(now())
+
+  measurements MonitoringMeasurement[]
+
+  @@unique([id, orgId])
+  @@index([status, scheduledAt])
+  @@index([orgId, assignmentId, scheduledAt])
+  @@index([status, leaseExpiresAt])
+}
+
+model MonitoringMeasurement {
+  id              String               @id @default(cuid())
+  orgId           String
+  org             Org                  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  targetId        String
+  target          MonitoringTarget     @relation(fields: [targetId, orgId], references: [id, orgId], onDelete: Restrict)
+  runId           String
+  run             MonitoringRun        @relation(fields: [runId, orgId], references: [id, orgId], onDelete: Restrict)
+  sourceType      MonitoringSourceType
+  sourceId        String
+  regionCode      String?
+  observedAt      DateTime
+  latencyMs       Float?
+  jitterMs        Float?
+  packetLossPct   Float?
+  availabilityPct Float?
+  downloadMbps    Float?
+  uploadMbps      Float?
+  errorCode       String?
+  metadata        Json?
+  createdAt       DateTime             @default(now())
+
+  @@index([orgId, targetId, observedAt])
+  @@index([orgId, sourceType, sourceId, observedAt])
+  @@index([runId])
+}
+
+model ProbeRegion {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  nodes ProbeNode[]
+}
+
+model ProbeNode {
+  id             String          @id @default(cuid())
+  regionId       String
+  region         ProbeRegion     @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  name           String
+  credentialHash String          @unique
+  status         ProbeNodeStatus @default(ACTIVE)
+  lastSeenAt     DateTime?
+  createdAt      DateTime        @default(now())
+
+  assignments MonitoringAssignment[]
+
+  @@index([regionId, status])
+}
+
+model AlertPolicy {
+  id              String             @id @default(cuid())
+  orgId           String
+  org             Org                @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  targetId        String?
+  target          MonitoringTarget?  @relation(fields: [targetId, orgId], references: [id, orgId], onDelete: Restrict)
+  metric          MonitoringMetric
+  operator        MonitoringOperator
+  threshold       Float
+  durationSeconds Int                @default(0)
+  enabled         Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  incidents AlertIncident[]
+
+  @@unique([id, orgId])
+  @@index([orgId, enabled])
+  @@index([targetId, enabled])
+}
+
+model AlertIncident {
+  id             String                   @id @default(cuid())
+  orgId          String
+  org            Org                      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  policyId       String
+  policy         AlertPolicy              @relation(fields: [policyId, orgId], references: [id, orgId], onDelete: Restrict)
+  targetId       String
+  target         MonitoringTarget         @relation(fields: [targetId, orgId], references: [id, orgId], onDelete: Restrict)
+  status         MonitoringIncidentStatus @default(OPEN)
+  openedAt       DateTime                 @default(now())
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+  details        Json?
+
+  @@index([orgId, status, openedAt])
+  @@index([policyId, status])
+  @@index([targetId, status])
+}
+
+model User {
+  id               String      @id @default(cuid())
+  email            String      @unique
+  name             String?
+  passwordHash     String
+  emailVerifiedAt  DateTime?
+  mfaSecretEnc     String? // AES-256-GCM encrypted TOTP secret
+  mfaEnabled       Boolean     @default(false)
+  isStaff          Boolean     @default(false) // StackPrime internal admin
+  isPlatformOwner  Boolean     @default(false)
+  staffRoles       StaffRole[] @default([])
+  staffSuspendedAt DateTime?
+  roles            Role[]      @default([])
+  orgId            String?
+  org              Org?        @relation(fields: [orgId], references: [id])
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  createdAssessments    Assessment[]       @relation("AssessmentCreator")
+  authorizedAssessments Assessment[]       @relation("AssessmentAuthorizer")
+  assessmentReports     AssessmentReport[] @relation("AssessmentReportCreator")
+  sessions              Session[]
+  emailTokens           EmailToken[]
+  entitlements          Entitlement[]
+  downloads             Download[]
+  recoveryCodes         MfaRecoveryCode[]
+  payments              Payment[]
+
+  @@index([orgId])
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      EmailTokenType
+  tokenHash String         @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([userId, type])
+}
+
+model MfaRecoveryCode {
+  id       String    @id @default(cuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash String    @unique
+  usedAt   DateTime?
+
+  @@index([userId])
+}
+
+// One row per logged-in browser/device. refreshHash rotates on every use;
+// prevRefreshHash lets us detect reuse of a stolen, already-rotated token.
+model Session {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshHash     String
+  prevRefreshHash String?
+  userAgent       String?
+  ip              String?
+  createdAt       DateTime  @default(now())
+  lastUsedAt      DateTime  @default(now())
+  expiresAt       DateTime
+  revokedAt       DateTime?
+
+  @@index([userId])
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Organisations ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+model Org {
+  id          String   @id @default(cuid())
+  name        String
+  mfaRequired Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  members                User[]
+  payments               Payment[]
+  invites                Invite[]
+  entitlements           Entitlement[]
+  purchaseOrders         PurchaseOrder[]
+  apiKeys                ApiKey[]
+  devices                Device[]
+  enrolTokens            EnrolmentToken[]
+  assessments            Assessment[]
+  assessmentJobs         AssessmentJob[]
+  assessmentAssets       AssessmentAsset[]
+  assessmentFindings     AssessmentFinding[]
+  assessmentReports      AssessmentReport[]
+  monitoringTargets      MonitoringTarget[]
+  monitoringChecks       MonitoringCheck[]
+  monitoringAssignments  MonitoringAssignment[]
+  monitoringRuns         MonitoringRun[]
+  monitoringMeasurements MonitoringMeasurement[]
+  alertPolicies          AlertPolicy[]
+  alertIncidents         AlertIncident[]
+}
+
+model Invite {
+  id         String    @id @default(cuid())
+  orgId      String
+  org        Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  email      String
+  roles      Role[]
+  tokenHash  String    @unique
+  invitedBy  String
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([orgId])
+  @@index([email])
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Catalog ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  tagline     String?
+  description String
+  launchUrl   String? // free-tool URL (see scope Ãƒâ€šÃ‚Â§5.5 on tools. vs vas./speedtest.)
+  features    String[] @default([]) // bullet points shown on the product card
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  plans          Plan[]
+  versions       Version[]
+  entitlements   Entitlement[]
+  devices        Device[]
+  enrolTokens    EnrolmentToken[]
+  purchaseOrders PurchaseOrder[]
+}
+
+// A plan has one price per currency (see PlanPrice). Prices are not defined yet: scope Ãƒâ€šÃ‚Â§10.5.
+model Plan {
+  id            String          @id @default(cuid())
+  productId     String
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  code          String // e.g. "premium-monthly"
+  name          String
+  billingModel  BillingModel
+  interval      BillingInterval
+  endpointLimit Int? // null = not endpoint-limited
+  isActive      Boolean         @default(true)
+
+  prices         PlanPrice[]
+  entitlements   Entitlement[]
+  purchaseOrders PurchaseOrder[]
+  payments       Payment[]
+
+  @@unique([productId, code])
+}
+
+model Version {
+  id           String    @id @default(cuid())
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  version      String // semver, immutable once published
+  changelog    String?
+  minSupported Boolean   @default(false) // agents older than the newest minSupported version are told to update
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  artifacts Artifact[]
+
+  @@unique([productId, version])
+}
+
+model Artifact {
+  id         String   @id @default(cuid())
+  versionId  String
+  version    Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  platform   Platform
+  arch       Arch
+  filename   String
+  storageKey String // object key in the PRIVATE Spaces bucket
+  sha256     String
+  sizeBytes  BigInt
+  createdAt  DateTime @default(now())
+
+  downloads Download[]
+
+  @@unique([versionId, platform, arch])
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Entitlements & billing ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+model Entitlement {
+  id                       String            @id @default(cuid())
+  orgId                    String?
+  org                      Org?              @relation(fields: [orgId], references: [id])
+  userId                   String?
+  user                     User?             @relation(fields: [userId], references: [id])
+  productId                String
+  product                  Product           @relation(fields: [productId], references: [id])
+  planId                   String
+  plan                     Plan              @relation(fields: [planId], references: [id])
+  status                   EntitlementStatus @default(PENDING)
+  source                   EntitlementSource
+  endpointLimit            Int? // overrides plan.endpointLimit when set (PO / manual deals)
+  isInternalComplimentary  Boolean           @default(false)
+  startsAt                 DateTime          @default(now())
+  expiresAt                DateTime?
+  provider                 PaymentProvider?
+  providerCustomerCode     String? // Paystack customer code (CUS_...)
+  providerPlanCode         String? // the Paystack plan this was bought on (kept even if the price later changes)
+  providerSubscriptionCode String?           @unique // SUB_...
+  providerEmailToken       String? // needed to cancel the Paystack subscription
+  nextPaymentAt            DateTime?
+  cancelledAt              DateTime? // set when the customer cancels; access continues until expiresAt
+  licenseKey               String?           @unique // perpetual licences
+  payments                 Payment[]
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  // Exactly one of orgId / userId must be set (enforced by CHECK in sql/constraints.sql)
+  @@index([orgId, productId, status])
+  @@index([userId, productId, status])
+  @@index([providerCustomerCode, providerPlanCode])
+}
+
+model PurchaseOrder {
+  id            String              @id @default(cuid())
+  orgId         String
+  org           Org                 @relation(fields: [orgId], references: [id])
+  productId     String
+  product       Product             @relation(fields: [productId], references: [id])
+  planId        String
+  plan          Plan                @relation(fields: [planId], references: [id])
+  quantity      Int                 @default(1) // endpoints requested
+  reference     String? // client's PO number
+  notes         String?
+  status        PurchaseOrderStatus @default(REQUESTED)
+  requestedById String
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([orgId])
+  @@index([status])
+}
+
+// Webhook idempotency. Paystack retries for up to 72 hours and gives no event id, so the key is
+// the provider plus a hash of the raw request body. A key is stored only AFTER the event was handled.
+model PaymentEvent {
+  id         String          @id
+  provider   PaymentProvider
+  type       String
+  receivedAt DateTime        @default(now())
+}
+
+model PlanPrice {
+  id               String          @id @default(cuid())
+  planId           String
+  plan             Plan            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  currency         String // ISO 4217, upper case: "NGN", "USD"
+  amountMinor      Int // kobo / cents
+  provider         PaymentProvider @default(PAYSTACK)
+  providerPlanCode String? // Paystack plan code (PLN_...). A SUBSCRIPTION is only sellable once this is set.
+  isActive         Boolean         @default(true)
+
+  @@unique([planId, currency])
+  @@unique([provider, providerPlanCode])
+}
+
+// One row per attempted or completed charge, including each subscription renewal.
+model Payment {
+  id                    String          @id @default(cuid())
+  provider              PaymentProvider
+  reference             String          @unique
+  orgId                 String?
+  org                   Org?            @relation(fields: [orgId], references: [id])
+  userId                String?
+  user                  User?           @relation(fields: [userId], references: [id])
+  planId                String
+  plan                  Plan            @relation(fields: [planId], references: [id])
+  currency              String
+  amountMinor           Int
+  providerPlanCode      String?
+  status                PaymentStatus   @default(PENDING)
+  providerTransactionId String?
+  entitlementId         String?
+  entitlement           Entitlement?    @relation(fields: [entitlementId], references: [id])
+  createdAt             DateTime        @default(now())
+  paidAt                DateTime?
+
+  @@index([orgId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Download {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  orgId      String?
+  artifactId String
+  artifact   Artifact @relation(fields: [artifactId], references: [id])
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([orgId])
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ API keys, devices ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  orgId       String
+  org         Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdById String
+  name        String
+  prefix      String // first chars, for display
+  keyHash     String    @unique // sha256 of the full key; plaintext shown once
+  roles       Role[]
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([orgId])
+}
+
+model EnrolmentToken {
+  id          String    @id @default(cuid())
+  orgId       String
+  org         Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+  createdById String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model Device {
+  id           String       @id @default(cuid())
+  orgId        String
+  org          Org          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product      @relation(fields: [productId], references: [id])
+  platform     Platform
+  arch         Arch
+  hostname     String
+  agentVersion String
+  secretHash   String // sha256 of the device secret; plaintext returned once at enrolment
+  status       DeviceStatus @default(ACTIVE)
+  lastSeenAt   DateTime?
+  createdAt    DateTime     @default(now())
+  revokedAt    DateTime?
+
+  assessmentJobs        AssessmentJob[]
+  monitoringAssignments MonitoringAssignment[]
+
+  @@unique([id, orgId])
+  @@index([orgId, productId, status])
+}
+
+// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Audit (append-only) ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+
+model Assessment {
+  id                     String           @id @default(cuid())
+  orgId                  String
+  org                    Org              @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdById            String
+  createdBy              User             @relation("AssessmentCreator", fields: [createdById], references: [id])
+  authorizedById         String?
+  authorizedBy           User?            @relation("AssessmentAuthorizer", fields: [authorizedById], references: [id])
+  title                  String
+  description            String?
+  status                 AssessmentStatus @default(DRAFT)
+  scope                  Json
+  profile                String           @default("SAFE_DISCOVERY")
+  authorizationReference String?
+  authorizedAt           DateTime?
+  scheduledAt            DateTime?
+  startedAt              DateTime?
+  completedAt            DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  jobs     AssessmentJob[]
+  assets   AssessmentAsset[]
+  findings AssessmentFinding[]
+  reports  AssessmentReport[]
+
+  @@index([orgId, status, createdAt])
+  @@index([createdById])
+}
+
+model AssessmentJob {
+  id                String              @id @default(cuid())
+  orgId             String
+  org               Org                 @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId      String
+  assessment        Assessment          @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  deviceId          String?
+  device            Device?             @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  status            AssessmentJobStatus @default(QUEUED)
+  profile           String
+  scope             Json
+  claimedAt         DateTime?
+  leaseExpiresAt    DateTime?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  attempts          Int                 @default(0)
+  error             String?
+  resultSubmittedAt DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([orgId, status, createdAt])
+  @@index([deviceId, status])
+  @@index([assessmentId, status])
+}
+
+model AssessmentAsset {
+  id           String     @id @default(cuid())
+  orgId        String
+  org          Org        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  kind         String
+  identifier   String
+  hostname     String?
+  ipAddress    String?
+  firstSeenAt  DateTime   @default(now())
+  lastSeenAt   DateTime   @default(now())
+  metadata     Json?
+
+  findings AssessmentFinding[]
+
+  @@unique([assessmentId, kind, identifier])
+  @@index([orgId, identifier])
+  @@index([assessmentId, kind])
+}
+
+model AssessmentFinding {
+  id            String                    @id @default(cuid())
+  orgId         String
+  org           Org                       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId  String
+  assessment    Assessment                @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  assetId       String?
+  asset         AssessmentAsset?          @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  title         String
+  description   String
+  severity      AssessmentFindingSeverity
+  validation    AssessmentValidationState @default(UNVERIFIED)
+  status        AssessmentFindingStatus   @default(OPEN)
+  cvssScore     Float?
+  cve           String?
+  evidence      Json?
+  remediation   String?
+  priorityScore Float?
+  assignedTo    String?
+  dueAt         DateTime?
+  retestedAt    DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@index([orgId, severity, status])
+  @@index([assessmentId, severity])
+  @@index([assetId])
+}
+
+model AssessmentReport {
+  id           String     @id @default(cuid())
+  orgId        String
+  org          Org        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  createdById  String?
+  createdBy    User?      @relation("AssessmentReportCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  filename     String
+  storageKey   String     @unique
+  contentType  String     @default("application/pdf")
+  sizeBytes    Int?
+  createdAt    DateTime   @default(now())
+
+  @@index([orgId, assessmentId, createdAt])
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  at         DateTime @default(now())
+  orgId      String?
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  ip         String?
+  meta       Json?
+
+  @@index([orgId, at])
+  @@index([actorId])
+}

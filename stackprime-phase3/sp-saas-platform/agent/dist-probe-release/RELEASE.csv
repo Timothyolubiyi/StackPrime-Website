@@ -1,0 +1,7 @@
+"Product","System","Processor","File","Size","SHA256"
+"sp-fast","windows","x64","spfast-agent-0.3.0-windows-x64.zip","3115845","63e9e58ce1905d20bdb97c7bbe601a83563fde3a3cec15293e8790e24256fb24"
+"sp-fast","windows","arm64","spfast-agent-0.3.0-windows-arm64.zip","2772428","aa964a6bd38bcc20fe2c63a895239acf3ab3687381d1a56ba05e85b3d919babf"
+"sp-fast","linux-tar","x64","spfast-agent-0.3.0-linux-tar-x64.tar.gz","3004422","2b24e6dd280923c53692107c8cd7c1415f1759de0b0a207328a753e399c6eb1c"
+"sp-fast","linux-tar","arm64","spfast-agent-0.3.0-linux-tar-arm64.tar.gz","2698604","262e96b44865ec58d8685b5adbbb795cfc5b0b62d3ecbdfe4450c7bc9299fb1a"
+"sp-fast","macos","x64","spfast-agent-0.3.0-macos-x64.tar.gz","3043491","de9c5cf0d1b6a12db628291b0ab7dfb35fe5c15ebd87f79c5cecf217eed2c244"
+"sp-fast","macos","arm64","spfast-agent-0.3.0-macos-arm64.tar.gz","2791084","1583e8d6720b5a4660020587a25d9da91e5aef66362f0ede158248b66497c800"

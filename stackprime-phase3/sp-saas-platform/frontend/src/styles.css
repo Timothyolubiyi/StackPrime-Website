@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --ground: #edf1f4;
   --surface: #ffffff;
   --ink: #11202c;
@@ -177,3 +177,166 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .guide-manual p { color: var(--muted); margin-bottom: .8rem; }
 .guide-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .7rem; }
 .guide-steps li { padding-left: .2rem; }
+
+
+/* STACKPRIME HOMEPAGE PROMO INTEGRATION */
+.home-promo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 360px;
+  background: #0A1A3C;
+  color: #fff;
+  overflow: hidden;
+}
+
+.home-promo-image {
+  min-height: 320px;
+  overflow: hidden;
+  background: #001236;
+}
+
+.home-promo-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  object-fit: cover;
+  animation: home-image-in .55s ease both;
+}
+
+.home-promo-content {
+  padding: clamp(1.5rem, 4vw, 3.75rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  animation: home-text-in .55s ease both;
+}
+
+.home-promo-kicker {
+  color: #D89A00;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  margin: 0;
+}
+
+.home-promo-content h2 {
+  color: #fff;
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  max-width: 19ch;
+}
+
+.home-promo-text {
+  color: #e1e9f5;
+  max-width: 52ch;
+  margin: 0;
+}
+
+.home-promo-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: .5rem 1rem;
+  border-radius: 6px;
+  background: #D89A00;
+  color: #001236;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.home-promo-cta:hover {
+  background: #FFF6E5;
+  color: #001236;
+}
+
+.home-promo-controls {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin-top: .5rem;
+}
+
+.home-promo-controls > button {
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 50%;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.home-promo-controls > button:hover {
+  background: rgba(255,255,255,.14);
+  border-color: #D89A00;
+}
+
+.home-promo-dots {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.home-promo-dots button {
+  width: .55rem;
+  height: .55rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.4);
+  cursor: pointer;
+}
+
+.home-promo-dots button[aria-current='true'] {
+  width: 1.5rem;
+  border-radius: 999px;
+  background: #D89A00;
+}
+
+@keyframes home-image-in {
+  from { opacity: .55; transform: scale(1.025); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes home-text-in {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+/* Responsive carousel layout */
+@media (max-width: 760px) {
+  .home-promo {
+    grid-template-columns: 1fr;
+  }
+
+  .home-promo-image {
+    min-height: 210px;
+    max-height: 260px;
+  }
+
+  .home-promo-image img {
+    min-height: 210px;
+    max-height: 260px;
+  }
+
+  .home-promo-content {
+    padding: 1.5rem;
+  }
+
+  .home-promo-content h2 {
+    font-size: 1.65rem;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .home-promo-image img,
+  .home-promo-content {
+    animation: none;
+  }
+}

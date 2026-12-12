@@ -5,11 +5,15 @@ import { useAuth } from '../auth';
 import { PLATFORM_LABEL, money, per } from '../format';
 import type { Plan, Product } from '../types';
 import { Button, Empty, Loaded, Notice, Page, useAction, useLoad } from '../ui';
+import { HomepagePromo } from './HomepagePromo';
 
 export function Products() {
+  const { status } = useAuth();
   const catalog = useLoad(() => api<{ products: Product[] }>('/v1/catalog', { auth: false }), []);
   return (
-    <Page title="Products" intro="Choose a plan and pay online. Your team gets access as soon as the payment is confirmed.">
+    <>
+      {status === 'out' && <HomepagePromo />}
+      <Page title="Products" intro="Choose a plan and pay online. Your team gets access as soon as the payment is confirmed.">
       <Loaded state={catalog}>
         {(d) =>
           d.products.length === 0 ? (
@@ -24,6 +28,7 @@ export function Products() {
         }
       </Loaded>
     </Page>
+    </>
   );
 }
 

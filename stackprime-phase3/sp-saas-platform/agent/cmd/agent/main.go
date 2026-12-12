@@ -56,6 +56,14 @@ func main() {
 		}
 	case "status":
 		err = cmdStatus()
+	case "probe-configure":
+		err = cmdProbeConfigure(os.Args[2:])
+	case "probe-run":
+		err = cmdProbeRun(os.Args[2:])
+	case "probe-install-service":
+		err = cmdProbeInstall(os.Args[2:])
+	case "probe-uninstall-service":
+		err = cmdProbeUninstall(os.Args[2:])
 	case "install-service":
 		err = cmdInstall()
 	case "uninstall-service":
@@ -77,18 +85,25 @@ func usage() {
 	fmt.Printf(`%s %s
 
 Usage:
-  %s enrol --server <address> --token <code>   Join your organisation (needs the code from the Devices page)
-  %s install-service                            Keep the agent running in the background, and start it at boot
-  %s status                                     Show this computer's enrolment and what the platform says
-  %s run                                        Run in this window (the service does this for you)
-  %s uninstall-service                          Stop and remove the background service
+  %s enrol --server <url> --token <token>
+  %s install-service
+  %s status
+  %s run
+  %s uninstall-service
   %s version
 
-Enrolling and installing the service need administrator (Windows) or root (macOS, Linux) rights.
-`, n, version, n, n, n, n, n, n)
-}
+SP Fast Enterprise probe commands:
+  %s probe-configure --kind regional|private --server <url>
+  %s probe-run --kind regional|private
+  %s probe-install-service --kind regional|private
+  %s probe-uninstall-service --kind regional|private
 
-// platformSlugs turns this computer's system and processor into the names the platform uses.
+Probe configuration reads credentials from standard input.
+Probe commands are available only in the SP Fast Enterprise build.
+
+Enrolling and installing services require administrator privileges.
+`, n, version, n, n, n, n, n, n, n, n, n, n)
+} // platformSlugs turns this computer's system and processor into the names the platform uses.
 func platformSlugs() (platform, arch string, err error) {
 	switch runtime.GOOS {
 	case "windows":
@@ -246,6 +261,8 @@ func cmdRun() error {
 		Hostname:           host,
 		AssessmentEnabled:  rec.Product == "sp-vas",
 		AssessmentExecutor: runner.NewSafeDiscoveryExecutor(),
+		MonitoringEnabled:  rec.Product == "sp-fast",
+		MonitoringExecutor: runner.NewNetworkMonitoringExecutor(),
 		Log:                log,
 		OnHeartbeat: func(resp *api.HeartbeatResponse, heartbeatErr error, checkedAt time.Time) {
 			snapshot := status.Get()
@@ -286,7 +303,7 @@ func cmdRun() error {
 
 	run := func(ctx context.Context) error {
 		go func() {
-			if err := ipc.Serve(ctx, status); err != nil {
+			if err := ipc.Serve(ctx, status, rec.Product); err != nil {
 				log.Error("status IPC server stopped", "error", err)
 			}
 		}()

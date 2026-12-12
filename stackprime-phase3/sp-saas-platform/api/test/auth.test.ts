@@ -64,6 +64,59 @@ describe('signup and verification', () => {
     expect((await post('/v1/auth/verify-email', { token })).statusCode).toBe(200);
     expect((await post('/v1/auth/verify-email', { token })).statusCode).toBe(400);
   });
+  it('normalizes email addresses before storing and checking duplicates', async () => {
+    const email = uniqueEmail();
+    const mixedCase = `  ${email.toUpperCase()}  `;
+
+    expect((await post('/v1/auth/signup', { email: mixedCase, password: PASSWORD })).statusCode).toBe(202);
+
+    const stored = await prisma.user.findUnique({ where: { email } });
+    expect(stored).not.toBeNull();
+    expect(stored?.email).toBe(email);
+
+    expect((await post('/v1/auth/signup', { email: email.toUpperCase(), password: PASSWORD })).statusCode).toBe(202);
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+  });
+
+  it('creates only one account for concurrent registrations with the same email', async () => {
+    const email = uniqueEmail();
+
+    const responses = await Promise.all([
+      post('/v1/auth/signup', { email, password: PASSWORD }),
+      post('/v1/auth/signup', { email, password: PASSWORD }),
+    ]);
+
+    expect(responses.map((response) => response.statusCode)).toEqual([202, 202]);
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+  });
+
+  it('invalidates the previous verification link when verification is resent', async () => {
+    const email = uniqueEmail();
+
+    expect((await post('/v1/auth/signup', { email, password: PASSWORD })).statusCode).toBe(202);
+    const originalToken = tokenFromMail(email);
+
+    expect((await post('/v1/auth/resend-verification', { email })).statusCode).toBe(202);
+    const replacementToken = tokenFromMail(email);
+
+    expect(replacementToken).not.toBe(originalToken);
+    expect((await post('/v1/auth/verify-email', { token: originalToken })).statusCode).toBe(400);
+    expect((await post('/v1/auth/verify-email', { token: replacementToken })).statusCode).toBe(200);
+  });
+
+  it('returns the same generic response when resending for unknown and unverified addresses', async () => {
+    const unknownEmail = uniqueEmail();
+    const unverifiedEmail = uniqueEmail();
+
+    expect((await post('/v1/auth/signup', { email: unverifiedEmail, password: PASSWORD })).statusCode).toBe(202);
+
+    const unknown = await post('/v1/auth/resend-verification', { email: unknownEmail });
+    const unverified = await post('/v1/auth/resend-verification', { email: unverifiedEmail });
+
+    expect(unknown.statusCode).toBe(202);
+    expect(unverified.statusCode).toBe(202);
+    expect(unknown.body).toBe(unverified.body);
+  });
 });
 
 describe('login, /me and sessions', () => {

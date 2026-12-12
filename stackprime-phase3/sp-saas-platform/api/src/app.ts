@@ -20,6 +20,10 @@ import downloadRoutes from './routes/downloads.js';
 import meRoutes from './routes/me.js';
 import orgRoutes from './routes/orgs.js';
 import webhookRoutes from './routes/webhooks.js';
+import monitoringRoutes from './routes/monitoring.js';
+import monitoringOperationsRoutes from './routes/monitoring-operations.js';
+import spFastAgentRoutes from './routes/sp-fast-agent.js';
+import spFastProbeAgentRoutes from './routes/sp-fast-probe-agent.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -62,6 +66,7 @@ export async function buildApp() {
 
   app.decorateRequest('auth', null);
   app.decorateRequest('device', null);
+  app.decorateRequest('probe', null);
 
   app.setErrorHandler((err: Error & { statusCode?: number; code?: string; expose?: boolean }, req, reply) => {
     if (err instanceof ZodError) {
@@ -102,8 +107,14 @@ export async function buildApp() {
   await app.register(downloadRoutes, { prefix: '/v1' });
   await app.register(deviceRoutes, { prefix: '/v1' });
   await app.register(assessmentRoutes, { prefix: '/v1' });
+  await app.register(monitoringRoutes, { prefix: '/v1' });
+  await app.register(monitoringOperationsRoutes, { prefix: '/v1' });
+  await app.register(spFastAgentRoutes, { prefix: '/v1' });
+  await app.register(spFastProbeAgentRoutes, { prefix: '/v1' });
   await app.register(apiKeyRoutes, { prefix: '/v1' });
   await app.register(webhookRoutes, { prefix: '/v1' }); // own plugin: it needs the raw request body
 
   return app;
 }
+
+

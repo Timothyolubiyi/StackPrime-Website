@@ -13,10 +13,28 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const statusPipeName = `\\.\pipe\StackPrime\SPVAS\Status`
+const (
+	statusPipeName       = `\\.\pipe\StackPrime\SPVAS\Status`
+	spFastStatusPipeName = `\\.\pipe\StackPrime\SPFAST\Status`
+)
 
-func Serve(ctx context.Context, state *Store) error {
-	return serveWithPipeName(ctx, state, statusPipeName)
+func pipeNameForProduct(product string) (string, error) {
+	switch product {
+	case "sp-vas":
+		return statusPipeName, nil
+	case "sp-fast":
+		return spFastStatusPipeName, nil
+	default:
+		return "", fmt.Errorf("unsupported product for status IPC: %q", product)
+	}
+}
+
+func Serve(ctx context.Context, state *Store, product string) error {
+	pipeName, err := pipeNameForProduct(product)
+	if err != nil {
+		return err
+	}
+	return serveWithPipeName(ctx, state, pipeName)
 }
 
 func serveWithPipeName(ctx context.Context, state *Store, pipeName string) error {

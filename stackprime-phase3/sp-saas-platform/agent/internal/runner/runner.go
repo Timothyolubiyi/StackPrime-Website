@@ -52,9 +52,12 @@ type Runner struct {
 	AssessmentEnabled  bool
 	AssessmentExecutor AssessmentExecutor
 
-	OnHeartbeat func(*api.HeartbeatResponse, error, time.Time)
-	Sleep       func(ctx context.Context, d time.Duration) error
-	Jitter      func(d time.Duration) time.Duration
+	MonitoringEnabled       bool
+	MonitoringExecutor      MonitoringExecutor
+	MonitoringRenewInterval time.Duration
+	OnHeartbeat             func(*api.HeartbeatResponse, error, time.Time)
+	Sleep                   func(ctx context.Context, d time.Duration) error
+	Jitter                  func(d time.Duration) time.Duration
 }
 
 func Backoff(failures int) time.Duration {
@@ -143,6 +146,16 @@ func (r *Runner) handle(ctx context.Context, resp *api.HeartbeatResponse) time.D
 			r.Log.Warn("a check failed", "check", p.Name(), "error", err.Error())
 		}
 		cancel()
+	}
+
+	if r.MonitoringEnabled {
+
+		if delay := r.runMonitoring(ctx); delay > 0 {
+
+			return delay
+
+		}
+
 	}
 
 	if r.AssessmentEnabled {

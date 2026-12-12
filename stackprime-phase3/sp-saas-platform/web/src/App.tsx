@@ -7,6 +7,7 @@ import { ApiKeys } from './pages/ApiKeys';
 import { AcceptInvite, ForgotPassword, Login, ResetPassword, Signup, VerifyEmail } from './pages/AuthPages';
 import { Billing, BillingComplete } from './pages/Billing';
 import { Dashboard } from './pages/Dashboard';
+import { Monitoring } from './pages/Monitoring';
 import { Devices } from './pages/Devices';
 import { Downloads } from './pages/Downloads';
 import { Organisation } from './pages/Organisation';
@@ -50,6 +51,7 @@ function Layout() {
         <Brand to="/dashboard" />
         <nav aria-label="Main">
           <NavLink to="/dashboard">Dashboard</NavLink>
+          {me?.org && can('monitoring:read') && <NavLink to="/monitoring">Monitoring</NavLink>}
           <NavLink to="/" end>Products</NavLink>
           {can('downloads:create') && <NavLink to="/downloads">Downloads</NavLink>}
           {me?.org && <NavLink to="/devices">Devices</NavLink>}
@@ -110,6 +112,7 @@ export default function App() {
         <Route path="/" element={<Products />} />
 
         <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+        <Route path="/monitoring" element={<RequireAuth><Monitoring /></RequireAuth>} />
         <Route path="/downloads" element={<RequireAuth><Downloads /></RequireAuth>} />
         <Route path="/devices" element={<RequireAuth><Devices /></RequireAuth>} />
         <Route path="/api-keys" element={<RequireAuth><ApiKeys /></RequireAuth>} />

@@ -1,4 +1,4 @@
-﻿import type { Role } from '@prisma/client';
+import type { Role } from '@prisma/client';
 
 export const ROLES = ['ORG_OWNER', 'BILLING_ADMIN', 'IT_ADMIN', 'STANDARD_USER', 'AUDITOR'] as const satisfies readonly Role[];
 
@@ -17,6 +17,8 @@ export const PERMISSIONS = [
   'assessments:manage',
   'assessments:review',
   'assessments:reports:download',
+  'monitoring:read',
+  'monitoring:manage',
   'devices:read',
   'devices:manage', // enrolment tokens, revoke
   'apikeys:manage',
@@ -34,11 +36,11 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   // Billing and subscriptions only; no product access.
   BILLING_ADMIN: ['org:read', 'billing:read', 'billing:manage', 'support:use'],
   // Product access, downloads, agent deployment; no billing or roles.
-  IT_ADMIN: ['org:read', 'products:access', 'downloads:create', 'devices:read', 'devices:manage', 'apikeys:manage', 'dashboard:read', 'support:use', 'assessments:read', 'assessments:create', 'assessments:manage', 'assessments:reports:download'],
+  IT_ADMIN: ['org:read', 'products:access', 'downloads:create', 'devices:read', 'devices:manage', 'apikeys:manage', 'dashboard:read', 'support:use', 'assessments:read', 'assessments:create', 'assessments:manage', 'assessments:reports:download', 'monitoring:read', 'monitoring:manage'],
   // Product access and downloads within entitlements; cannot manage anything.
-  STANDARD_USER: ['org:read', 'products:access', 'downloads:create', 'dashboard:read', 'support:use', 'assessments:read'],
+  STANDARD_USER: ['org:read', 'products:access', 'downloads:create', 'dashboard:read', 'support:use', 'assessments:read', 'monitoring:read'],
   // View-only; cannot download or change settings.
-  AUDITOR: ['org:read', 'dashboard:read', 'audit:read', 'devices:read', 'support:use', 'assessments:read', 'assessments:review', 'assessments:reports:download'],
+  AUDITOR: ['org:read', 'dashboard:read', 'audit:read', 'devices:read', 'support:use', 'assessments:read', 'assessments:review', 'assessments:reports:download', 'monitoring:read'],
 };
 
 // An individual (no organisation) account manages its own purchases and downloads.

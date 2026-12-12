@@ -49,3 +49,33 @@ For each package: `deploy\upload-artifact.ps1` copies it to the server and print
 ## Not done yet
 
 Windows `.msi`, Linux `.deb` and `.rpm`, and macOS `.pkg` installers (they need WiX, nfpm and a Mac build machine, plus signing certificates), automatic self-update, and the product checks themselves.
+
+
+
+
+
+## SP Fast Regional and Private Probes
+
+SP Fast supports two independent monitoring probe services:
+
+- **Regional Probe:** Shared regional monitoring infrastructure.
+- **Private Probe:** Organisation-scoped monitoring infrastructure.
+
+Both use dedicated probe credentials and separate configuration files. They do not require Device enrolment and do not interfere with SP VAS assessment execution or SP Fast Device monitoring.
+
+### Probe commands
+
+```powershell
+# Configure a Regional Probe (credential is read from standard input)
+.\spfast-agent.exe probe-configure --kind regional --server https://app.stackprimeconsulting.com.ng
+
+# Configure a Private Probe
+.\spfast-agent.exe probe-configure --kind private --server https://app.stackprimeconsulting.com.ng
+
+# Install the corresponding Windows service
+.\spfast-agent.exe probe-install-service --kind regional
+.\spfast-agent.exe probe-install-service --kind private
+
+# Remove a probe service (configuration is retained)
+.\spfast-agent.exe probe-uninstall-service --kind regional
+.\spfast-agent.exe probe-uninstall-service --kind private

@@ -15,10 +15,15 @@ import billingRoutes from './routes/billing.js';
 import apiKeyRoutes from './routes/apikeys.js';
 import catalogRoutes from './routes/catalog.js';
 import deviceRoutes from './routes/devices.js';
+import assessmentRoutes from './routes/assessments.js';
 import downloadRoutes from './routes/downloads.js';
 import meRoutes from './routes/me.js';
 import orgRoutes from './routes/orgs.js';
 import webhookRoutes from './routes/webhooks.js';
+import monitoringRoutes from './routes/monitoring.js';
+import monitoringOperationsRoutes from './routes/monitoring-operations.js';
+import spFastAgentRoutes from './routes/sp-fast-agent.js';
+import spFastProbeAgentRoutes from './routes/sp-fast-probe-agent.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -31,6 +36,7 @@ export async function buildApp() {
         },
     trustProxy: true, // behind Nginx on the same host; req.ip comes from X-Forwarded-For
     bodyLimit: 1_048_576,
+    maxParamLength: 256,
   });
 
   await app.register(helmet);
@@ -60,6 +66,7 @@ export async function buildApp() {
 
   app.decorateRequest('auth', null);
   app.decorateRequest('device', null);
+  app.decorateRequest('probe', null);
 
   app.setErrorHandler((err: Error & { statusCode?: number; code?: string; expose?: boolean }, req, reply) => {
     if (err instanceof ZodError) {
@@ -99,8 +106,15 @@ export async function buildApp() {
   await app.register(billingRoutes, { prefix: '/v1' });
   await app.register(downloadRoutes, { prefix: '/v1' });
   await app.register(deviceRoutes, { prefix: '/v1' });
+  await app.register(assessmentRoutes, { prefix: '/v1' });
+  await app.register(monitoringRoutes, { prefix: '/v1' });
+  await app.register(monitoringOperationsRoutes, { prefix: '/v1' });
+  await app.register(spFastAgentRoutes, { prefix: '/v1' });
+  await app.register(spFastProbeAgentRoutes, { prefix: '/v1' });
   await app.register(apiKeyRoutes, { prefix: '/v1' });
   await app.register(webhookRoutes, { prefix: '/v1' }); // own plugin: it needs the raw request body
 
   return app;
 }
+
+

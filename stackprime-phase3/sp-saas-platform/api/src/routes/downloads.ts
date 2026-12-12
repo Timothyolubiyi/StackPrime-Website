@@ -1,4 +1,4 @@
-﻿import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -67,11 +67,19 @@ export default async function downloadRoutes(app: FastifyInstance) {
     if (!verified) throw httpError(403, 'LINK_EXPIRED', 'This download link is invalid or has expired. Go back and start the download again.');
     const artifact = await prisma.artifact.findUnique({ where: { id: verified.artifactId } });
     const report = artifact ? null : await prisma.assessmentReport.findUnique({ where: { id: verified.artifactId } });
-    if (!artifact && !report) throw httpError(404, 'NOT_FOUND', 'File not found.');
+    const monitoringReport = artifact || report
+      ? null
+      : await prisma.monitoringReport.findUnique({ where: { id: verified.artifactId } });
 
-    const storageKey = artifact?.storageKey ?? report!.storageKey;
-    const filename = artifact?.filename ?? report!.filename;
-    const contentType = artifact ? 'application/octet-stream' : report!.contentType;
+    if (!artifact && !report && !monitoringReport) {
+      throw httpError(404, 'NOT_FOUND', 'File not found.');
+    }
+
+    const storageKey = artifact?.storageKey ?? report?.storageKey ?? monitoringReport!.storageKey;
+    const filename = artifact?.filename ?? report?.filename ?? monitoringReport!.filename;
+    const contentType = artifact
+      ? 'application/octet-stream'
+      : report?.contentType ?? monitoringReport!.contentType;
 
     reply
       .header('Content-Type', contentType)

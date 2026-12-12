@@ -20,7 +20,7 @@ jobs:
       REGISTRY_NS: ${{ secrets.DO_REGISTRY_NAMESPACE }}
       HOST: ${{ secrets.SAAS_HOST }}
 
-    steps:
+    steps:c
       - name: Checkout
         uses: actions/checkout@v4
         with:

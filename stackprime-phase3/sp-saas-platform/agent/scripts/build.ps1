@@ -8,7 +8,8 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Version,
-  [string]$Out = (Join-Path $PSScriptRoot '..\dist')
+  [string]$Out = (Join-Path $PSScriptRoot '..\dist'),
+  [ValidateSet('both', 'spfast', 'spvas')][string]$Product = 'both'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -17,13 +18,26 @@ if (-not (Get-Command go -ErrorAction SilentlyContinue)) { throw "Go is not inst
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $Out  = [IO.Path]::GetFullPath($Out)
-if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
-New-Item -ItemType Directory -Path (Join-Path $Out 'stage') -Force | Out-Null
+
+if (Test-Path $Out) {
+  $existing = Get-ChildItem -LiteralPath $Out -Force | Select-Object -First 1
+  if ($existing) {
+    throw "Output directory is not empty. Choose a new -Out directory to protect existing release artifacts: $Out"
+  }
+} else {
+  New-Item -ItemType Directory -Path $Out -Force | Out-Null
+}
+
+New-Item -ItemType Directory -Path (Join-Path $Out 'stage') | Out-Null
 
 $products = @(
   @{ name = 'spvas';  slug = 'sp-vas'  },
   @{ name = 'spfast'; slug = 'sp-fast' }
 )
+
+if ($Product -ne 'both') {
+  $products = @($products | Where-Object { $_.name -eq $Product })
+}
 # platform / arch are the names the platform uses (Admin > Releases)
 $targets = @(
   @{ goos = 'windows'; goarch = 'amd64'; platform = 'windows';   arch = 'x64';   ext = '.exe'; zip = $true  },
