@@ -323,6 +323,16 @@ export default function App() {
               </Panel>
             </div>
             <Panel title="Monitoring targets and checks" subtitle="Current organisation configuration"><DataTable columns={['Target','Address','Type','Status','Protocol checks']} empty="No monitoring targets have been created.">{targets.map((t) => <tr key={t.id}><td>{t.name}</td><td>{t.address}</td><td>{t.type}</td><td><Status value={t.status} /></td><td>{(t.checks || []).map((c: Row) => c.protocol + ' · ' + c.intervalSeconds + 's').join(', ') || 'No checks'}</td></tr>)}</DataTable></Panel>
+            <Panel title="Performance trends" subtitle="Time-series views from recorded monitoring measurements. Empty series mean no metric samples have been recorded.">
+              <div className="trend-grid">
+                <TrendChart items={measurements} metric="latencyMs" label="Latency" suffix=" ms" />
+                <TrendChart items={measurements} metric="jitterMs" label="Jitter" suffix=" ms" />
+                <TrendChart items={measurements} metric="packetLossPct" label="Packet loss" suffix="%" />
+                <TrendChart items={measurements} metric="availabilityPct" label="Availability" suffix="%" />
+                <TrendChart items={measurements} metric="downloadMbps" label="Download throughput" suffix=" Mbps" />
+                <TrendChart items={measurements} metric="uploadMbps" label="Upload throughput" suffix=" Mbps" />
+              </div>
+            </Panel>
             <Panel title="Monitoring activity" subtitle="Latency, jitter, packet loss, availability and throughput"><MeasurementTable items={measurements} /></Panel>
             <Panel title="Executor assignments" subtitle="Exactly one Agent or Probe executes each assigned check">
               <form className="form-grid compact-form" onSubmit={createAssignment}><Field label="Monitoring check"><select value={assignmentCheck} onChange={(e) => setAssignmentCheck(e.target.value)} required><option value="">Select check</option>{targets.flatMap((t) => (t.checks || []).map((c: Row) => <option key={c.id} value={c.id}>{t.name} · {c.protocol}</option>))}</select></Field><Field label="Executor type"><select value={assignmentSource} onChange={(e) => {setAssignmentSource(e.target.value);setAssignmentExecutor('')}}><option value="AGENT">Endpoint Agent</option><option value="REGIONAL_PROBE">Shared regional probe</option><option value="PRIVATE_PROBE">Private Probe</option></select></Field><Field label="Executor"><select value={assignmentExecutor} onChange={(e) => setAssignmentExecutor(e.target.value)} required><option value="">Select executor</option>{executors.map((x) => <option key={x.id} value={x.id}>{x.hostname || x.name || x.id}</option>)}</select></Field><button className="primary-button" disabled={busy === 'assignment'}>Assign check</button></form>
@@ -410,6 +420,35 @@ function DataTable({ columns, empty, children }: { columns: string[]; empty: str
   const hasRows = Array.isArray(children) ? children.length > 0 : Boolean(children)
   return <div className="table-wrap"><table><thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{hasRows ? children : <tr><td colSpan={columns.length} className="empty-cell">{empty}</td></tr>}</tbody></table></div>
 }
+
+function TrendChart({ items, metric, label, suffix }: { items: Row[]; metric: string; label: string; suffix: string }) {
+  const samples = items.filter((item) => typeof item[metric] === 'number').slice(0, 40).reverse()
+  if (samples.length === 0) {
+    return <div className="trend-card"><div className="trend-title">{label}</div><div className="trend-empty">No recorded samples</div></div>
+  }
+  const values = samples.map((item) => Number(item[metric]))
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const span = high - low || 1
+  const points = values.map((value, index) => {
+    const x = samples.length === 1 ? 360 : 20 + index * (680 / (samples.length - 1))
+    const y = 145 - ((value - low) / span) * 110
+    return x.toFixed(1) + ',' + y.toFixed(1)
+  }).join(' ')
+  const latest = values[values.length - 1]
+  return <div className="trend-card">
+    <div className="trend-heading"><div className="trend-title">{label}</div><strong>{latest.toFixed(2)}{suffix}</strong></div>
+    <svg viewBox="0 0 720 170" role="img" aria-label={label + ' trend chart'}>
+      <line x1="20" y1="45" x2="700" y2="45" className="chart-gridline" />
+      <line x1="20" y1="95" x2="700" y2="95" className="chart-gridline" />
+      <line x1="20" y1="145" x2="700" y2="145" className="chart-gridline" />
+      <polyline points={points} className="chart-line" />
+      {values.length > 0 && <circle cx={points.split(' ').at(-1)?.split(',')[0]} cy={points.split(' ').at(-1)?.split(',')[1]} r="5" className="chart-point" />}
+    </svg>
+    <div className="trend-foot"><span>{values.length} samples</span><span>Min {low.toFixed(2)}{suffix} · Max {high.toFixed(2)}{suffix}</span></div>
+  </div>
+}
+
 function MeasurementTable({ items }: { items: Row[] }) {
   return <DataTable columns={['Observed','Target','Source','Region','Latency','Jitter','Loss','Availability','Download','Upload']} empty="No measurements have been recorded. Assign a check to an active Agent or Probe.">
     {items.map((m) => <tr key={m.id}><td>{when(m.observedAt)}</td><td>{m.target?.name}</td><td>{m.sourceType}</td><td>{show(m.regionCode)}</td><td>{m.latencyMs == null ? '—' : Number(m.latencyMs).toFixed(2) + ' ms'}</td><td>{m.jitterMs == null ? '—' : Number(m.jitterMs).toFixed(2) + ' ms'}</td><td>{m.packetLossPct == null ? '—' : m.packetLossPct + '%'}</td><td>{m.availabilityPct == null ? '—' : m.availabilityPct + '%'}</td><td>{m.downloadMbps == null ? '—' : m.downloadMbps + ' Mbps'}</td><td>{m.uploadMbps == null ? '—' : m.uploadMbps + ' Mbps'}</td></tr>)}
