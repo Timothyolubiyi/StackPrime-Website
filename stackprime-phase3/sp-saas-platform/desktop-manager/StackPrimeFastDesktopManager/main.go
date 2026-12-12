@@ -27,10 +27,10 @@ func main() {
 	})
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "SP Fast Desktop Manager",
+		Title:            "SP Fast Enterprise Desktop Manager",
 		Width:            1280,
 		Height:           820,
-		BackgroundColour: application.NewRGB(9, 13, 23),
+		BackgroundColour: application.NewRGB(7, 17, 30),
 		URL:              "/",
 	})
 
