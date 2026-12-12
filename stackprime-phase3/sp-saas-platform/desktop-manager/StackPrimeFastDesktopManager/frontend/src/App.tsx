@@ -369,7 +369,7 @@ export default function App() {
             <button className="quiet-button" onClick={() => void OpenDownloadFolder()}>Open StackPrime Downloads folder</button>
           </>}
 
-          {section === 'downloads' && <Panel title="Published product releases" subtitle="Entitled Agent and Desktop Manager packages. Downloads are entitlement-checked and logged.">
+          {section === 'downloads' && <><Panel title="Published product releases" subtitle="Entitled Agent and Desktop Manager packages. Downloads are entitlement-checked and logged.">
             {products.length === 0 && <div className="empty-state">No published releases are currently available to this account. Check product entitlement and release publication.</div>}
             {products.map((product) => <div className="release-block" key={product.slug}><h3>{product.name} <span className="pill pill-neutral">{product.slug}</span></h3>
               {(product.versions || []).map((version: Row) => <div className="version-block" key={product.slug + version.version}><div className="version-heading"><strong>Version {version.version}</strong><span>{when(version.publishedAt)}</span></div>{version.changelog && <p className="muted">{version.changelog}</p>}
@@ -382,7 +382,7 @@ export default function App() {
             <DataTable columns={['Downloaded','Product','Version','File','Platform','Architecture','Size']} empty="No package downloads have been recorded for this account.">
               {downloadsHistory.map((d) => <tr key={d.id}><td>{when(d.createdAt)}</td><td>{d.product?.name}</td><td>{d.version}</td><td>{d.filename}</td><td>{d.platform}</td><td>{d.arch}</td><td>{size(d.sizeBytes)}</td></tr>)}
             </DataTable>
-          </Panel>}
+          </Panel></>}
 
           {section === 'audit' && <Panel title="Organisation audit trail" subtitle="Append-only records. Access is restricted by the audit-read permission.">
             {workspace.auditLogs?.error && <div className="banner warning">{workspace.auditLogs.error}</div>}
