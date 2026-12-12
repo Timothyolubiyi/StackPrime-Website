@@ -89,14 +89,14 @@ func (s *AgentService) GetStatus() AgentStatus {
 }
 
 func (s *AgentService) StartAgent() (map[string]any, error) {
-	return s.controlAgent(svc.Start)
+	return s.controlAgent(true)
 }
 
 func (s *AgentService) StopAgent() (map[string]any, error) {
-	return s.controlAgent(svc.Stop)
+	return s.controlAgent(false)
 }
 
-func (s *AgentService) controlAgent(command svc.Cmd) (map[string]any, error) {
+func (s *AgentService) controlAgent(start bool) (map[string]any, error) {
 	scm, err := mgr.Connect()
 	if err != nil {
 		return nil, fmt.Errorf("Cannot connect to Windows Service Control Manager: %w", err)
@@ -109,7 +109,7 @@ func (s *AgentService) controlAgent(command svc.Cmd) (map[string]any, error) {
 	}
 	defer service.Close()
 
-	if command == svc.Start {
+	if start {
 		if err := service.Start(); err != nil {
 			return nil, fmt.Errorf("Could not start SP Fast Agent: %w", err)
 		}
