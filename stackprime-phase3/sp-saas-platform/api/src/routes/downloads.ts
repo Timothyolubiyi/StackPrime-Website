@@ -43,6 +43,38 @@ export default async function downloadRoutes(app: FastifyInstance) {
     };
   });
 
+
+  // The signed-in account can review only its own organisation/account download activity.
+  app.get('/downloads/history', { preHandler: requirePermission('downloads:create'), config: limit(60) }, async (req) => {
+    const user = req.auth!.user;
+    const history = await prisma.download.findMany({
+      where: { ...ownerOf(user) },
+      include: {
+        artifact: {
+          include: {
+            version: {
+              include: { product: { select: { slug: true, name: true } } },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    return {
+      downloads: history.map((item) => ({
+        id: item.id,
+        createdAt: item.createdAt,
+        filename: item.artifact.filename,
+        platform: platformToSlug(item.artifact.platform),
+        arch: archToSlug(item.artifact.arch),
+        version: item.artifact.version.version,
+        product: item.artifact.version.product,
+        sizeBytes: Number(item.artifact.sizeBytes),
+      })),
+    };
+  });
+
   // Ask for a short-lived link to one file. Entitlement is checked here, and every request is logged.
   app.post('/downloads', { preHandler: requirePermission('downloads:create'), config: limit(30) }, async (req) => {
     const { artifactId } = z.object({ artifactId: z.string().min(1).max(60) }).parse(req.body);
