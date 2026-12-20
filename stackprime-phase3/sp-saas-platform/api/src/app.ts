@@ -21,6 +21,7 @@ import meRoutes from './routes/me.js';
 import orgRoutes from './routes/orgs.js';
 import webhookRoutes from './routes/webhooks.js';
 import monitoringRoutes from './routes/monitoring.js';
+import speedTestRoutes from './routes/speed-tests.js';
 import monitoringOperationsRoutes from './routes/monitoring-operations.js';
 import spFastAgentRoutes from './routes/sp-fast-agent.js';
 import spFastProbeAgentRoutes from './routes/sp-fast-probe-agent.js';
@@ -108,6 +109,7 @@ export async function buildApp() {
   await app.register(deviceRoutes, { prefix: '/v1' });
   await app.register(assessmentRoutes, { prefix: '/v1' });
   await app.register(monitoringRoutes, { prefix: '/v1' });
+  await app.register(speedTestRoutes, { prefix: '/v1' });
   await app.register(monitoringOperationsRoutes, { prefix: '/v1' });
   await app.register(spFastAgentRoutes, { prefix: '/v1' });
   await app.register(spFastProbeAgentRoutes, { prefix: '/v1' });

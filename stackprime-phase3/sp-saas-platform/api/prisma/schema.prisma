@@ -254,20 +254,20 @@ model MonitoringCheck {
 }
 
 model MonitoringAssignment {
-  id          String                     @id @default(cuid())
-  orgId       String
-  org         Org                        @relation(fields: [orgId], references: [id], onDelete: Restrict)
-  checkId     String
-  check       MonitoringCheck            @relation(fields: [checkId, orgId], references: [id, orgId], onDelete: Restrict)
-  deviceId    String?
-  device      Device?                    @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Restrict)
-  probeNodeId String?
-  probeNode   ProbeNode?                 @relation(fields: [probeNodeId], references: [id], onDelete: Restrict)
+  id                 String                     @id @default(cuid())
+  orgId              String
+  org                Org                        @relation(fields: [orgId], references: [id], onDelete: Restrict)
+  checkId            String
+  check              MonitoringCheck            @relation(fields: [checkId, orgId], references: [id, orgId], onDelete: Restrict)
+  deviceId           String?
+  device             Device?                    @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Restrict)
+  probeNodeId        String?
+  probeNode          ProbeNode?                 @relation(fields: [probeNodeId], references: [id], onDelete: Restrict)
   privateProbeNodeId String?
-  privateProbeNode   PrivateProbeNode? @relation(fields: [privateProbeNodeId, orgId], references: [id, orgId], onDelete: Restrict)
-  status      MonitoringAssignmentStatus @default(ACTIVE)
-  createdAt   DateTime                   @default(now())
-  updatedAt   DateTime                   @updatedAt
+  privateProbeNode   PrivateProbeNode?          @relation(fields: [privateProbeNodeId, orgId], references: [id, orgId], onDelete: Restrict)
+  status             MonitoringAssignmentStatus @default(ACTIVE)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 
   runs MonitoringRun[]
 
@@ -354,6 +354,7 @@ model ProbeNode {
 
   @@index([regionId, status])
 }
+
 model PrivateProbeNode {
   id             String          @id @default(cuid())
   orgId          String
@@ -439,6 +440,7 @@ model User {
   authorizedAssessments Assessment[]       @relation("AssessmentAuthorizer")
   assessmentReports     AssessmentReport[] @relation("AssessmentReportCreator")
   monitoringReports     MonitoringReport[] @relation("MonitoringReportCreator")
+  spFastSpeedTests      SpFastSpeedTest[]
   sessions              Session[]
   emailTokens           EmailToken[]
   entitlements          Entitlement[]
@@ -515,9 +517,10 @@ model Org {
   monitoringTargets      MonitoringTarget[]
   monitoringChecks       MonitoringCheck[]
   monitoringAssignments  MonitoringAssignment[]
-  privateProbeNodes       PrivateProbeNode[]
+  privateProbeNodes      PrivateProbeNode[]
   monitoringRuns         MonitoringRun[]
   monitoringMeasurements MonitoringMeasurement[]
+  spFastSpeedTests       SpFastSpeedTest[]
   alertPolicies          AlertPolicy[]
   alertIncidents         AlertIncident[]
 }
@@ -943,4 +946,22 @@ model MonitoringReport {
   @@index([orgId, createdAt])
   @@index([orgId, reportType, createdAt])
   @@index([createdById, createdAt])
+}
+
+model SpFastSpeedTest {
+  id           String   @id @default(cuid())
+  orgId        String
+  org          Org      @relation(fields: [orgId], references: [id], onDelete: Restrict)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  downloadMbps Float
+  uploadMbps   Float
+  latencyMs    Float
+  jitterMs     Float
+  observedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  metadata     Json?
+
+  @@index([orgId, observedAt])
+  @@index([orgId, userId, observedAt])
 }
