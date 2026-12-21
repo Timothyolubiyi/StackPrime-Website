@@ -1,11 +1,28 @@
-/** @type {import('next').NextConfig} */
+﻿/** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: "standalone", // required by the existing infra Dockerfile (multi-stage build copies .next/standalone)
+  output: "standalone",
   images: {
     formats: ["image/webp"],
   },
   eslint: {
     ignoreDuringBuilds: false,
+  },
+  async redirects() {
+    return [
+      {
+        source: "/bootcamp/training-academy.html",
+        destination: "/bootcamp/training-academy",
+        permanent: true,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/bootcamp/training-academy",
+        destination: "/bootcamp/training-academy.html",
+      },
+    ];
   },
 };
 
