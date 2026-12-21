@@ -45,6 +45,32 @@ export default function TrainingAcademyPage() {
         imageAlt="Instructor leading a live virtual training session"
       />
 
+      {/* Featured Cybersecurity Bootcamp 2027 */}
+      <section className="bg-[#EEF2F7] py-10">
+        <Container>
+          <div className="rounded-lg border border-[#dbe3ee] bg-white p-6 md:flex md:items-center md:justify-between md:gap-8">
+            <div>
+              <p className="text-sm font-semibold text-gold">
+                Featured Programme · February 2027
+              </p>
+              <h2 className="mt-2 font-serif text-2xl font-bold text-navy">
+                Cybersecurity Professional Bootcamp
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-muted">
+                A practical, instructor-led 16-week online bootcamp starting
+                Saturday, 6 February 2027. Open to beginners, graduates,
+                students and IT professionals.
+              </p>
+            </div>
+            <div className="mt-5 shrink-0 md:mt-0">
+              <CtaButton href="/bootcamp/training-academy.html" variant="gold">
+                View Bootcamp Programme
+              </CtaButton>
+            </div>
+          </div>
+        </Container>
+      </section>
+
       <section className="py-16">
         <Container>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">

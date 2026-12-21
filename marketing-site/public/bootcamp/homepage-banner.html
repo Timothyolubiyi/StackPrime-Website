@@ -1,0 +1,56 @@
+<!-- STACKPRIME BOOTCAMP BANNER: paste where you want it (top of homepage / Training Academy page). Self-contained. -->
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<section class="spb" id="spb" aria-label="StackPrime Cybersecurity Bootcamp 2027 registration">
+<style>
+.spb{--ink:#0A1730;--amber:#FFB020;--paper:#EEF2F7;--steel:#9FB2CC;font-family:'IBM Plex Sans',Arial,sans-serif;background:var(--ink);color:var(--paper);position:relative;overflow:hidden;box-sizing:border-box}
+.spb *{box-sizing:border-box}
+.spb-tick{background:var(--amber);color:#1a1200;overflow:hidden;white-space:nowrap;font:600 14px 'Sora',Arial,sans-serif;padding:9px 0}
+.spb-track{display:inline-flex;animation:spb-scroll 38s linear infinite}
+.spb-track span{padding-right:56px}
+@keyframes spb-scroll{to{transform:translateX(-50%)}}
+.spb-body{max-width:1120px;margin:0 auto;padding:40px 20px;display:grid;gap:32px;grid-template-columns:1.3fr 1fr;align-items:center;position:relative}
+.spb-scan{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);opacity:.35;top:0;animation:spb-sweep 6s ease-in-out infinite}
+@keyframes spb-sweep{50%{top:100%}}
+.spb h2{font:800 clamp(26px,4vw,42px)/1.1 'Sora',Arial,sans-serif;margin:0 0 12px}
+.spb p{color:var(--steel);line-height:1.6;margin:0 0 20px;max-width:56ch}
+.spb-btn{display:inline-block;background:var(--amber);color:#1a1200;font:700 16px 'Sora',Arial,sans-serif;padding:14px 26px;border-radius:4px;text-decoration:none;animation:spb-pulse 2.2s infinite}
+.spb-btn:hover,.spb-btn:focus-visible{background:#fff;outline:3px solid var(--amber);outline-offset:3px}
+@keyframes spb-pulse{0%{box-shadow:0 0 0 0 rgba(255,176,32,.6)}70%,100%{box-shadow:0 0 0 16px rgba(255,176,32,0)}}
+.spb-more{margin-left:16px;color:var(--paper);font-weight:500}
+.spb-cd{border:1px solid rgba(159,178,204,.35);padding:22px;border-radius:6px;text-align:center}
+.spb-cd small{display:block;color:var(--steel);margin-bottom:14px}
+.spb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.spb-grid b{display:block;font:800 clamp(28px,4vw,40px) 'Sora',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--amber)}
+.spb-grid i{font-style:normal;font-size:12px;color:var(--steel)}
+.spb-live{display:inline-flex;align-items:center;gap:8px;font-weight:500;margin-bottom:14px}
+.spb-live:before{content:"";width:10px;height:10px;border-radius:50%;background:#ff4d4d;animation:spb-blink 1.1s infinite}
+@keyframes spb-blink{50%{opacity:.2}}
+@media(max-width:760px){.spb-body{grid-template-columns:1fr}.spb-more{display:block;margin:16px 0 0}}
+@media(prefers-reduced-motion:reduce){.spb *{animation:none!important}.spb-tick{overflow-x:auto}}
+</style>
+<div class="spb-tick" aria-hidden="true"><div class="spb-track">
+<span>🚨 StackPrime Cybersecurity Professional Bootcamp 2027</span><span>🗓 Starts Saturday, 6 February 2027</span><span>💻 16 weeks, 100% online</span><span>✅ No previous experience required</span><span>🔐 Register now</span>
+<span>🚨 StackPrime Cybersecurity Professional Bootcamp 2027</span><span>🗓 Starts Saturday, 6 February 2027</span><span>💻 16 weeks, 100% online</span><span>✅ No previous experience required</span><span>🔐 Register now</span>
+</div></div>
+<div class="spb-body"><div class="spb-scan"></div>
+<div>
+<div class="spb-live">Registration open</div>
+<h2>Build a career in cybersecurity. Start 6 February 2027.</h2>
+<p>An instructor-led, 16-week practical bootcamp with hands-on labs, real-world scenarios and guided projects. Built for beginners, graduates, students and IT professionals.</p>
+<a class="spb-btn" href="https://forms.gle/vzTZA1YJjYd1wp7Q9" target="_blank" rel="noopener">Register for the bootcamp</a>
+<a class="spb-more" href="/training-academy">See the full programme</a>
+</div>
+<div class="spb-cd" role="timer" aria-live="off"><small>Bootcamp begins in</small>
+<div class="spb-grid"><div><b id="spb-d">--</b><i>days</i></div><div><b id="spb-h">--</b><i>hours</i></div><div><b id="spb-m">--</b><i>minutes</i></div><div><b id="spb-s">--</b><i>seconds</i></div></div></div>
+</div>
+<script>
+(function(){var t=new Date("2027-02-06T09:00:00+01:00").getTime();
+function p(n){return String(n).padStart(2,"0")}
+function u(){var d=Math.max(0,t-Date.now()),s=Math.floor(d/1000);
+document.getElementById("spb-d").textContent=Math.floor(s/86400);
+document.getElementById("spb-h").textContent=p(Math.floor(s%86400/3600));
+document.getElementById("spb-m").textContent=p(Math.floor(s%3600/60));
+document.getElementById("spb-s").textContent=p(s%60)}
+u();setInterval(u,1000)})();
+</script>
+</section>

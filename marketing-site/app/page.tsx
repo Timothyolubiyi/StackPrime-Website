@@ -44,6 +44,18 @@ export default function HomePage() {
         </Container>
       </section>
 
+      {/* StackPrime Cybersecurity Bootcamp 2027 */}
+      <section
+        aria-label="StackPrime Cybersecurity Bootcamp 2027"
+        className="w-full overflow-hidden bg-[#0A1730]"
+      >
+        <iframe
+          src="/bootcamp/homepage-banner.html"
+          title="StackPrime Cybersecurity Professional Bootcamp 2027"
+          className="block h-[460px] w-full border-0 md:h-[340px]"
+          loading="eager"
+        />
+      </section>
       {/* Trust bar */}
       <section className="border-b border-gray-100 bg-white py-8">
         <Container>
